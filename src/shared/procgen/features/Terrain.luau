@@ -203,6 +203,15 @@ function Terrain.tryRamp(
 		-- ...or in a wall or a set piece: the high end must open onto floor.
 		return false
 	end
+	-- The face between the ramp cell and the beyond cell (always inside the chunk:
+	-- the ramp is off the ring, D63) must be open, or the ramp tops out against a
+	-- wall (#37). The lower-coordinate cell of the face owns its flag.
+	local sealedMap = if axis == "x" then layout.sealedE else layout.sealedS
+	local ownerI = if axis == "x" and dir < 0 then i - 1 else i
+	local ownerJ = if axis == "z" and dir < 0 then j - 1 else j
+	if sealedMap[Layout.index(n, ownerI, ownerJ)] then
+		return false
+	end
 	layout.ramp[index] = { axis = axis, dir = dir, lowY = lowY, highY = highY }
 	return true
 end
