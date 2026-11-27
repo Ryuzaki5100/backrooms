@@ -221,6 +221,18 @@
     "bloom": 0.2,
     "ambient": "#3a3620"
   },
+  "zones": {
+    "scaleBlocks": 3,
+    "default": "lobby",
+    "types": [
+      {
+        "id": "lobby",
+        "weight": 1,
+        "title": "The Lobby",
+        "source": "60-lore/levels/level-0.md"
+      }
+    ]
+  },
   "strategy": {
     "name": "open_additive",
     "params": {

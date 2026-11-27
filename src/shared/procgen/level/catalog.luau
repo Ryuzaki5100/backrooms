@@ -14,6 +14,9 @@ local System = if script ~= nil then require(script.Parent.System) else require(
 local spec_core = if script ~= nil
 	then require(script.Parent.systems.core)
 	else require("./systems/core")
+local spec_zones = if script ~= nil
+	then require(script.Parent.systems.zones)
+	else require("./systems/zones")
 local spec_strategy = if script ~= nil
 	then require(script.Parent.systems.strategy)
 	else require("./systems/strategy")
@@ -73,6 +76,7 @@ local catalog = {}
 
 local specs: { any } = {
 	spec_core,
+	spec_zones,
 	spec_strategy,
 	spec_terrain,
 	spec_structures,

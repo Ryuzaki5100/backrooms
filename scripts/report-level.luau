@@ -15,6 +15,7 @@ local Metrics = require("../src/shared/procgen/Metrics")
 local World = require("../src/shared/procgen/World")
 local Level0 = require("../src/config/levels/Level_0")
 local Surfaces = require("../src/shared/procgen/level/systems/surfaces")
+local Zones = require("../src/shared/procgen/level/Zones")
 
 local seed = tonumber(process.args[1]) or 42
 local worldChunks = tonumber(process.args[2]) or 3
@@ -42,6 +43,7 @@ config.render.enclosure = "perimeter"
 local size = World.resolve(config)
 local make = OpenAdditive.world(config, seed)
 local style = config.style or {}
+local zoneSurfaces: { [string]: any } = {}
 local renderOptions = {
 	style = {
 		wallThickness = (style.wallThickness or 1),
@@ -49,6 +51,17 @@ local renderOptions = {
 		materials = style.materials,
 	},
 	surfaces = Surfaces.resolve(config),
+	zoneAt = function(gx: number, gz: number): string
+		return Zones.at(make, gx, gz)
+	end,
+	surfacesFor = function(zoneId: string): any
+		local records = zoneSurfaces[zoneId]
+		if records == nil then
+			records = Surfaces.resolve(config, zoneId)
+			zoneSurfaces[zoneId] = records
+		end
+		return records
+	end,
 	enclosure = (config.render or {}).enclosure,
 	worldChunks = size.chunks,
 }
@@ -144,6 +157,27 @@ print(
 	)
 )
 print(string.format("crossing: lap %.0f s (%.1f h)  diagonal %.0f s", lap, lap / 3600, diagonal))
+
+-- Zones (D79): share of cells per zone type over the whole world.
+local zoneCells: { [string]: number } = {}
+for gz = 0, size.chunks * make.n - 1 do
+	for gx = 0, size.chunks * make.n - 1 do
+		local id = Zones.at(make, gx, gz)
+		zoneCells[id] = (zoneCells[id] or 0) + 1
+	end
+end
+local zoneParts = {}
+for _, id in ipairs(Zones.ids(config)) do
+	table.insert(
+		zoneParts,
+		string.format(
+			"%s %.3f",
+			id,
+			(zoneCells[id] or 0) / (size.chunks * size.chunks * make.n * make.n)
+		)
+	)
+end
+print("zones: " .. table.concat(zoneParts, "  "))
 
 local centre = math.floor(size.chunks / 2)
 local spawn = OpenAdditive.spawn(make, layouts[centre .. ":" .. centre])

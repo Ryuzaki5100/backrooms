@@ -40,9 +40,13 @@ export type Profile = {
 	colorCorrection: ColorCorrection?,
 }
 
+local Zones = if script ~= nil then require(script.Parent.Parent.Zones) else require("../Zones")
+
 local lighting: any = {}
 
 lighting.ATTRIBUTE = "NoclipLightingProfile"
+-- JSON map zoneId -> resolved profile, for the client's zone blending (D79).
+lighting.ZONES_ATTRIBUTE = "NoclipLightingZones"
 
 local function pick(value: any, default: any): any
 	if value == nil then
@@ -90,6 +94,16 @@ function lighting.resolve(section: any): Profile
 		}
 	end
 	return profile
+end
+
+-- zoneId -> resolved profile for every zone of the level, each zone's lighting
+-- overrides merged over the level lighting. JSON-safe like `resolve`.
+function lighting.resolveZones(config: any): { [string]: Profile }
+	local out: { [string]: Profile } = {}
+	for _, zoneId in ipairs(Zones.ids(config)) do
+		out[zoneId] = lighting.resolve(Zones.lighting(config, zoneId))
+	end
+	return out
 end
 
 local function checkNumber(
@@ -277,6 +291,10 @@ local function runtime(side: string, host: any)
 	lighting.apply(profile)
 	local json = (game:GetService("HttpService") :: any):JSONEncode(profile)
 	host.setAttribute(lighting.ATTRIBUTE, json)
+	host.setAttribute(
+		lighting.ZONES_ATTRIBUTE,
+		(game:GetService("HttpService") :: any):JSONEncode(lighting.resolveZones(host.config))
+	)
 end
 
 lighting.id = "lighting"

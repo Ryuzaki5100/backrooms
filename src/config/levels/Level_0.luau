@@ -352,4 +352,16 @@ return {
 		["walkSpeed"] = 16,
 		["wrapMarginChunks"] = 1,
 	},
+	["zones"] = {
+		["default"] = "lobby",
+		["scaleBlocks"] = 3,
+		["types"] = {
+			{
+				["id"] = "lobby",
+				["source"] = "60-lore/levels/level-0.md",
+				["title"] = "The Lobby",
+				["weight"] = 1,
+			},
+		},
+	},
 }
