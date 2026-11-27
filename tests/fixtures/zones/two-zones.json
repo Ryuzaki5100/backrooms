@@ -1,0 +1,25 @@
+{
+  "$comment": "Overlay merged over Level 0 by tests/procgen/zones.spec.luau: zone b overrides the pillar grid share, the ceiling bands, two surface roles and the fog distance. scaleBlocks 1 makes a zone cell one block, so zones split chunks and exercise the greedy merge limits.",
+  "zones": {
+    "scaleBlocks": 1,
+    "default": "a",
+    "types": [
+      { "id": "a", "weight": 1, "title": "Zone A" },
+      {
+        "id": "b",
+        "weight": 1,
+        "title": "Zone B",
+        "overrides": {
+          "params": {
+            "features": { "pillarGrid": { "share": 0.6, "spacing": 2, "columnStuds": 2 } },
+            "ceiling": { "bands": [{ "height": 20, "weight": 1 }, { "height": 22, "weight": 1 }] }
+          },
+          "lighting": { "fogEnd": 30 }
+        }
+      }
+    ]
+  },
+  "surfaces": {
+    "b": { "wall": "l0.ceiling", "floor": "l0.wall" }
+  }
+}

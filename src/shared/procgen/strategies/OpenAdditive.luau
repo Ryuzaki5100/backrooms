@@ -26,6 +26,9 @@ local Terrain = if script ~= nil
 local Level = if script ~= nil
 	then require(script.Parent.Parent.level.Level)
 	else require("../level/Level")
+local Zones = if script ~= nil
+	then require(script.Parent.Parent.level.Zones)
+	else require("../level/Zones")
 
 local OpenAdditive = {}
 
@@ -152,6 +155,26 @@ function OpenAdditive.pickHeight(ceiling: Ceiling, roll: number): number
 	return heights[count]
 end
 
+-- Ceiling bands of a zone: the world's own when the zone does not override
+-- `ceiling`, otherwise resolved once per zone from the merged params.
+function OpenAdditive.ceilingOf(make: any, zoneId: string): Ceiling
+	local params = Zones.params(make, zoneId)
+	if params == make.params then
+		return make.ceiling
+	end
+	local cache = make.zoneCeilings
+	if cache == nil then
+		cache = {}
+		make.zoneCeilings = cache
+	end
+	local cached = cache[zoneId]
+	if cached == nil then
+		cached = OpenAdditive.resolveCeiling(params)
+		cache[zoneId] = cached
+	end
+	return cached
+end
+
 local function blockOf(make: any, gx: number, gz: number): any
 	local blocksPerAxis = make.period / make.block
 	local bx = if make.boundary == "wrap"
@@ -215,7 +238,10 @@ local function blockOf(make: any, gx: number, gz: number): any
 
 	-- The draw is always consumed so the stream is the same whatever the zone
 	-- scale; a zone overrides the roll with a hash of the zone coordinates.
-	local ceiling: Ceiling = make.ceiling
+	-- The band set is the one of the zone at the block's first cell (D79); a level
+	-- with one zone reads exactly the world's own bands.
+	local ceiling: Ceiling =
+		OpenAdditive.ceilingOf(make, Zones.at(make, bx * make.block, bz * make.block))
 	local roll = rng:nextFloat()
 	if ceiling.zoneBlocks > 1 then
 		roll = Common.hash01(

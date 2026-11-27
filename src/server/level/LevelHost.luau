@@ -34,6 +34,7 @@ local Streaming = require(Procgen:WaitForChild("runtime"):WaitForChild("Streamin
 local Level = require(Procgen:WaitForChild("level"):WaitForChild("Level"))
 local Surfaces =
 	require(Procgen:WaitForChild("level"):WaitForChild("systems"):WaitForChild("surfaces"))
+local Zones = require(Procgen:WaitForChild("level"):WaitForChild("Zones"))
 
 local IS_STUDIO = RunService:IsStudio()
 local WORLD_FOLDER = "NoclipWorld"
@@ -135,6 +136,8 @@ function LevelHost.start(levelId: string): Host
 
 	local style = config.style or {}
 	local render = config.render or {}
+	-- Surfaces per zone (D79): resolved once per zone id, shared by every chunk.
+	local zoneSurfaces: { [string]: any } = {}
 	local renderOptions = {
 		style = {
 			wallThickness = style.wallThickness or 1,
@@ -142,9 +145,27 @@ function LevelHost.start(levelId: string): Host
 			materials = style.materials,
 		},
 		surfaces = Surfaces.resolve(config),
+		zoneAt = function(gx: number, gz: number): string
+			return Zones.at(make, gx, gz)
+		end,
+		surfacesFor = function(zoneId: string): any
+			local records = zoneSurfaces[zoneId]
+			if records == nil then
+				records = Surfaces.resolve(config, zoneId)
+				zoneSurfaces[zoneId] = records
+			end
+			return records
+		end,
 		enclosure = render.enclosure,
 		worldChunks = size.chunks,
 	}
+	print(
+		string.format(
+			"[noclip] zones: %s (default %s)",
+			table.concat(Zones.ids(config), ", "),
+			Zones.default(config)
+		)
+	)
 	local layoutOptions = {
 		enclosedPolicy = (config.generate and config.generate.enclosedPolicy) or "solidify",
 	}

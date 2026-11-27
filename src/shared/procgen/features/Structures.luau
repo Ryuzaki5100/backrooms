@@ -8,6 +8,9 @@ local Common = if script ~= nil then require(script.Parent.Common) else require(
 local Layout = if script ~= nil
 	then require(script.Parent.Parent.grid.ChunkLayout)
 	else require("../grid/ChunkLayout")
+local Zones = if script ~= nil
+	then require(script.Parent.Parent.level.Zones)
+	else require("../level/Zones")
 
 local Structures = {}
 
@@ -18,21 +21,21 @@ local DEFAULTS = {
 	hang = { share = 0.02, depth = 4, density = 0.35 },
 }
 
--- Whether any structure is configured, so the caller can skip the pass cheaply.
+-- Whether any structure is configured in any zone, so the caller can skip the
+-- pass cheaply.
 function Structures.enabled(make: any): boolean
-	local features = make.params.features or {}
-	return features.pillarGrid ~= nil or features.hangingWall ~= nil
+	for _, zoneId in ipairs(Zones.ids(make.config)) do
+		local features = Zones.params(make, zoneId).features or {}
+		if features.pillarGrid ~= nil or features.hangingWall ~= nil then
+			return true
+		end
+	end
+	return false
 end
 
+-- The features params of each zone, resolved once per chunk (D79). A level with
+-- one zone reads exactly `make.params.features`.
 function Structures.apply(make: any, layout: any): ()
-	local features = make.params.features or {}
-	if features.pillarGrid == nil and features.hangingWall == nil then
-		return
-	end
-	local pillar = features.pillarGrid or {}
-	local hang = features.hangingWall or {}
-	local pillarShare = pillar.share or DEFAULTS.pillar.share
-	local hangShare = hang.share or DEFAULTS.hang.share
 	local n = layout.n
 	local originX = layout.cx * n
 	local originZ = layout.cz * n
@@ -42,6 +45,14 @@ function Structures.apply(make: any, layout: any): ()
 			local index = Layout.index(n, i, j)
 			local gx = originX + i - 1
 			local gz = originZ + j - 1
+			local features = Zones.params(make, Zones.at(make, gx, gz)).features or {}
+			if features.pillarGrid == nil and features.hangingWall == nil then
+				continue
+			end
+			local pillar = features.pillarGrid or {}
+			local hang = features.hangingWall or {}
+			local pillarShare = pillar.share or DEFAULTS.pillar.share
+			local hangShare = hang.share or DEFAULTS.hang.share
 			local bx = math.floor(Common.canonical(make, gx) / make.block)
 			local bz = math.floor(Common.canonical(make, gz) / make.block)
 			local roll = Common.hash01(make.seed, "feature", bx, bz)

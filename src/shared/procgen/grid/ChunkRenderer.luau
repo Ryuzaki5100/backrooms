@@ -174,7 +174,68 @@ local function styleOf(style: any, surfaces: any): any
 		wallThickness = s.wallThickness or DEFAULTS.wallThickness,
 		budget = budgetOf(s.budget),
 		surfaces = surfacesOf(s.materials or {}, surfaces),
+		zoned = nil,
 	}
+end
+
+local function idx(layout: any, i: number, j: number): number
+	return LayoutModule.index(layout.n, i, j)
+end
+
+-- Zones (ADR 0033 D79). `options.zoneAt(gx, gz)` names the zone of a world cell
+-- and `options.surfacesFor(zoneId)` its resolved surface records. A spec takes
+-- its surface from the zone of the cell it belongs to, and no greedy part spans
+-- two zones. Without `zoneAt` there is one implicit zone and nothing changes.
+local function zonedOf(layout: any, options: any?): any
+	if options == nil or options.zoneAt == nil then
+		return nil
+	end
+	local zoneAt = options.zoneAt
+	local surfacesFor = options.surfacesFor
+	local n = layout.n
+	local originX, originZ = layout.cx * n, layout.cz * n
+	local cache: { [number]: string } = {}
+	local byZone: { [string]: any } = {}
+	local function at(i: number, j: number): string
+		if i < 1 or j < 1 or i > n or j > n then
+			return zoneAt(originX + i - 1, originZ + j - 1)
+		end
+		local index = idx(layout, i, j)
+		local zone = cache[index]
+		if zone == nil then
+			zone = zoneAt(originX + i - 1, originZ + j - 1)
+			cache[index] = zone
+		end
+		return zone
+	end
+	local function surfacesOfZone(zoneId: string): any
+		local records = byZone[zoneId]
+		if records == nil then
+			local given = if surfacesFor ~= nil then surfacesFor(zoneId) else options.surfaces
+			records = surfacesOf((options.style and options.style.materials) or {}, given)
+			byZone[zoneId] = records
+		end
+		return records
+	end
+	return { at = at, surfaces = surfacesOfZone }
+end
+
+-- The zone key of cell (i, j), or nil when the level has one implicit zone.
+local function zoneKey(style: any, i: number, j: number): string?
+	local zoned = style.zoned
+	if zoned == nil then
+		return nil
+	end
+	return zoned.at(i, j)
+end
+
+-- The surface record for `role` on the zone of cell (i, j).
+local function surf(style: any, role: string, i: number, j: number): any
+	local zoned = style.zoned
+	if zoned == nil then
+		return style.surfaces[role]
+	end
+	return zoned.surfaces(zoned.at(i, j))[role]
 end
 
 local function add(
@@ -208,10 +269,6 @@ local function add(
 		end
 	end
 	table.insert(parts, part)
-end
-
-local function idx(layout: any, i: number, j: number): number
-	return LayoutModule.index(layout.n, i, j)
 end
 
 -- A cell reserved by a template footprint (task 0036). Out-of-chunk cells are
@@ -290,6 +347,7 @@ local function floors(
 				continue
 			end
 			local level = massTop(layout, i, j)
+			local zone = zoneKey(style, i, j)
 			local iEnd = i
 			while iEnd + 1 <= n do
 				local nextIndex = idx(layout, iEnd + 1, j)
@@ -297,6 +355,7 @@ local function floors(
 					taken[nextIndex]
 					or reserved(layout, iEnd + 1, j)
 					or massTop(layout, iEnd + 1, j) ~= level
+					or zoneKey(style, iEnd + 1, j) ~= zone
 				then
 					break
 				end
@@ -311,6 +370,7 @@ local function floors(
 						taken[nextIndex]
 						or reserved(layout, k, jEnd + 1)
 						or massTop(layout, k, jEnd + 1) ~= level
+						or zoneKey(style, k, jEnd + 1) ~= zone
 					then
 						canGrow = false
 						break
@@ -331,7 +391,7 @@ local function floors(
 				originX + (i - 1) * cell + width / 2,
 				(level + base) / 2,
 				originZ + (j - 1) * cell + depth / 2,
-			}, style.surfaces.floor)
+			}, surf(style, "floor", i, j))
 		end
 	end
 end
@@ -358,6 +418,7 @@ local function ceilings(
 		for i = 1, n do
 			local startIndex = idx(layout, i, j)
 			local level = ceilingAt(layout, i, j)
+			local zone = zoneKey(style, i, j)
 			if taken[startIndex] or level <= 0 or reserved(layout, i, j) then
 				continue
 			end
@@ -368,6 +429,7 @@ local function ceilings(
 					taken[nextIndex]
 					or reserved(layout, iEnd + 1, j)
 					or ceilingAt(layout, iEnd + 1, j) ~= level
+					or zoneKey(style, iEnd + 1, j) ~= zone
 				then
 					break
 				end
@@ -382,6 +444,7 @@ local function ceilings(
 						taken[nextIndex]
 						or reserved(layout, k, jEnd + 1)
 						or ceilingAt(layout, k, jEnd + 1) ~= level
+						or zoneKey(style, k, jEnd + 1) ~= zone
 					then
 						canGrow = false
 						break
@@ -402,7 +465,7 @@ local function ceilings(
 				originX + (i - 1) * cell + width / 2,
 				(level + top) / 2,
 				originZ + (j - 1) * cell + depth / 2,
-			}, style.surfaces.ceiling)
+			}, surf(style, "ceiling", i, j))
 		end
 	end
 end
@@ -425,6 +488,7 @@ local function solids(
 			end
 			local level = floorAt(layout, i, j)
 			local height = layout.height[startIndex]
+			local zone = zoneKey(style, i, j)
 			local start = i
 			while i + 1 <= n do
 				local nextIndex = idx(layout, i + 1, j)
@@ -432,6 +496,7 @@ local function solids(
 					not layout.solid[nextIndex]
 					or layout.height[nextIndex] ~= height
 					or floorAt(layout, i + 1, j) ~= level
+					or zoneKey(style, i + 1, j) ~= zone
 				then
 					break
 				end
@@ -443,7 +508,7 @@ local function solids(
 				originX + (start - 1) * cell + length / 2,
 				level + height / 2,
 				originZ + (j - 0.5) * cell,
-			}, style.surfaces.mass)
+			}, surf(style, "mass", start, j))
 			i += 1
 		end
 	end
@@ -496,6 +561,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 			end
 			local bottom, top = wallSpanE(layout, i, j)
 			local start = j
+			local zone = zoneKey(style, i, j)
 			while j + 1 <= n do
 				local nextIndex = idx(layout, i, j + 1)
 				if
@@ -506,7 +572,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 					break
 				end
 				local nextBottom, nextTop = wallSpanE(layout, i, j + 1)
-				if nextBottom ~= bottom or nextTop ~= top then
+				if nextBottom ~= bottom or nextTop ~= top or zoneKey(style, i, j + 1) ~= zone then
 					break
 				end
 				j += 1
@@ -517,7 +583,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				originX + i * cell,
 				bottom + (top - bottom) / 2,
 				originZ + (start - 1) * cell + length / 2,
-			}, style.surfaces.wall)
+			}, surf(style, "wall", i, start))
 			j += 1
 		end
 	end
@@ -536,6 +602,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 			end
 			local bottom, top = wallSpanS(layout, i, j)
 			local start = i
+			local zone = zoneKey(style, i, j)
 			while i + 1 <= n do
 				local nextIndex = idx(layout, i + 1, j)
 				if
@@ -546,7 +613,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 					break
 				end
 				local nextBottom, nextTop = wallSpanS(layout, i + 1, j)
-				if nextBottom ~= bottom or nextTop ~= top then
+				if nextBottom ~= bottom or nextTop ~= top or zoneKey(style, i + 1, j) ~= zone then
 					break
 				end
 				i += 1
@@ -557,7 +624,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				originX + (start - 1) * cell + length / 2,
 				bottom + (top - bottom) / 2,
 				originZ + j * cell,
-			}, style.surfaces.wall)
+			}, surf(style, "wall", start, j))
 			i += 1
 		end
 	end
@@ -616,6 +683,7 @@ local function soffits(
 			end
 			local low, high = math.min(own, other), math.max(own, other)
 			local start = j
+			local zone = zoneKey(style, i, j)
 			while j + 1 <= n do
 				local nextOwn, nextOther = ceilE(i, j + 1)
 				local nextIndex = idx(layout, i, j + 1)
@@ -628,6 +696,7 @@ local function soffits(
 					or nextOther == 0
 					or math.min(nextOwn, nextOther) ~= low
 					or math.max(nextOwn, nextOther) ~= high
+					or zoneKey(style, i, j + 1) ~= zone
 				then
 					break
 				end
@@ -639,7 +708,7 @@ local function soffits(
 				originX + i * cell,
 				low + (high - low) / 2,
 				originZ + (start - 1) * cell + length / 2,
-			}, style.surfaces.soffit)
+			}, surf(style, "soffit", i, start))
 			j += 1
 		end
 	end
@@ -663,6 +732,7 @@ local function soffits(
 			end
 			local low, high = math.min(own, other), math.max(own, other)
 			local start = i
+			local zone = zoneKey(style, i, j)
 			while i + 1 <= n do
 				local nextOwn, nextOther = ceilS(i + 1, j)
 				local nextIndex = idx(layout, i + 1, j)
@@ -675,6 +745,7 @@ local function soffits(
 					or nextOther == 0
 					or math.min(nextOwn, nextOther) ~= low
 					or math.max(nextOwn, nextOther) ~= high
+					or zoneKey(style, i + 1, j) ~= zone
 				then
 					break
 				end
@@ -686,7 +757,7 @@ local function soffits(
 				originX + (start - 1) * cell + length / 2,
 				low + (high - low) / 2,
 				originZ + j * cell,
-			}, style.surfaces.soffit)
+			}, surf(style, "soffit", start, j))
 			i += 1
 		end
 	end
@@ -715,7 +786,7 @@ local function columns(
 					originX + (i - 0.5) * cell,
 					level + height / 2,
 					originZ + (j - 0.5) * cell,
-				}, style.surfaces.column)
+				}, surf(style, "column", i, j))
 			end
 		end
 	end
@@ -747,6 +818,7 @@ local function hangWalls(
 			local top = select(2, wallSpanE(layout, i, j))
 			local hangBottom = top - depth
 			local start = j
+			local zone = zoneKey(style, i, j)
 			while j + 1 <= n do
 				local nextIndex = idx(layout, i, j + 1)
 				if
@@ -757,7 +829,11 @@ local function hangWalls(
 					break
 				end
 				local nextTop = select(2, wallSpanE(layout, i, j + 1))
-				if nextTop - depth ~= hangBottom or nextTop ~= top then
+				if
+					nextTop - depth ~= hangBottom
+					or nextTop ~= top
+					or zoneKey(style, i, j + 1) ~= zone
+				then
 					break
 				end
 				j += 1
@@ -768,7 +844,7 @@ local function hangWalls(
 				originX + i * cell,
 				hangBottom + (top - hangBottom) / 2,
 				originZ + (start - 1) * cell + length / 2,
-			}, style.surfaces.hangWall)
+			}, surf(style, "hangWall", i, start))
 			j += 1
 		end
 	end
@@ -788,6 +864,7 @@ local function hangWalls(
 			local top = select(2, wallSpanS(layout, i, j))
 			local hangBottom = top - depth
 			local start = i
+			local zone = zoneKey(style, i, j)
 			while i + 1 <= n do
 				local nextIndex = idx(layout, i + 1, j)
 				if
@@ -798,7 +875,11 @@ local function hangWalls(
 					break
 				end
 				local nextTop = select(2, wallSpanS(layout, i + 1, j))
-				if nextTop - depth ~= hangBottom or nextTop ~= top then
+				if
+					nextTop - depth ~= hangBottom
+					or nextTop ~= top
+					or zoneKey(style, i + 1, j) ~= zone
+				then
 					break
 				end
 				i += 1
@@ -809,7 +890,7 @@ local function hangWalls(
 				originX + (start - 1) * cell + length / 2,
 				hangBottom + (top - hangBottom) / 2,
 				originZ + j * cell,
-			}, style.surfaces.hangWall)
+			}, surf(style, "hangWall", start, j))
 			i += 1
 		end
 	end
@@ -832,7 +913,7 @@ local function ramps(parts: { Part }, layout: any, originX: number, originZ: num
 					originX + (i - 0.5) * cell,
 					(high + low) / 2,
 					originZ + (j - 0.5) * cell,
-				}, style.surfaces.ramp, { yaw = yaw, wedge = true })
+				}, surf(style, "ramp", i, j), { yaw = yaw, wedge = true })
 			end
 		end
 	end
@@ -866,7 +947,7 @@ local function steps(parts: { Part }, layout: any, originX: number, originZ: num
 						ownerOf(layout),
 						{ STEP_DEPTH, high - low, cell },
 						{ x, low + (high - low) / 2, originZ + (j - 0.5) * cell },
-						style.surfaces.step
+						surf(style, "step", i, j)
 					)
 				end
 			end
@@ -892,7 +973,7 @@ local function steps(parts: { Part }, layout: any, originX: number, originZ: num
 						ownerOf(layout),
 						{ cell, high - low, STEP_DEPTH },
 						{ originX + (i - 0.5) * cell, low + (high - low) / 2, z },
-						style.surfaces.step
+						surf(style, "step", i, j)
 					)
 				end
 			end
@@ -915,50 +996,77 @@ local function perimeter(
 	if worldChunks == nil then
 		return
 	end
-	local span = layout.n * layout.cell
+	local n, cell = layout.n, layout.cell
+	local span = n * cell
 	local height = top - base
 	local centreY = (top + base) / 2
 	local owner = ownerOf(layout)
 	local thickness = style.wallThickness
+
+	-- Runs of equal zone along one edge, so a perimeter wall never spans two
+	-- zones. `cellAt(k)` is the edge cell at position k. One run when unzoned.
+	local function runs(cellAt: (number) -> (number, number)): { { number } }
+		local out: { { number } } = {}
+		local start = 1
+		local zone = zoneKey(style, cellAt(1))
+		for k = 2, n do
+			local here = zoneKey(style, cellAt(k))
+			if here ~= zone then
+				table.insert(out, { start, k - 1 })
+				start = k
+				zone = here
+			end
+		end
+		table.insert(out, { start, n })
+		return out
+	end
+
+	local function edge(vertical: boolean, offset: number, cellAt: (number) -> (number, number))
+		for _, run in ipairs(runs(cellAt)) do
+			local length = (run[2] - run[1] + 1) * cell
+			local ci, cj = cellAt(run[1])
+			local role = surf(style, "perimeter", ci, cj)
+			if vertical then
+				add(
+					parts,
+					"wall",
+					owner,
+					{ thickness, height, length },
+					{ originX + offset, centreY, originZ + (run[1] - 1) * cell + length / 2 },
+					role
+				)
+			else
+				add(
+					parts,
+					"wall",
+					owner,
+					{ length, height, thickness },
+					{ originX + (run[1] - 1) * cell + length / 2, centreY, originZ + offset },
+					role
+				)
+			end
+		end
+	end
+
 	if layout.cx == 0 then
-		add(
-			parts,
-			"wall",
-			owner,
-			{ thickness, height, span },
-			{ originX, centreY, originZ + span / 2 },
-			style.surfaces.perimeter
-		)
+		edge(true, 0, function(k)
+			return 1, k
+		end)
 	end
 	if layout.cx == worldChunks - 1 then
-		add(
-			parts,
-			"wall",
-			owner,
-			{ thickness, height, span },
-			{ originX + span, centreY, originZ + span / 2 },
-			style.surfaces.perimeter
-		)
+		edge(true, span, function(k)
+			return n, k
+		end)
 	end
 	if layout.cz == 0 then
-		add(
-			parts,
-			"wall",
-			owner,
-			{ span, height, thickness },
-			{ originX + span / 2, centreY, originZ },
-			style.surfaces.perimeter
-		)
+		edge(false, 0, function(k)
+			return k, 1
+		end)
 	end
 	if layout.cz == worldChunks - 1 then
-		add(
-			parts,
-			"wall",
-			owner,
-			{ span, height, thickness },
-			{ originX + span / 2, centreY, originZ + span },
-			style.surfaces.perimeter
-		)
+		edge(false, span, function(k)
+			return k, n
+		end)
 	end
 end
 
@@ -978,7 +1086,7 @@ local function details(
 			"detail:" .. detail.id,
 			{ 2, 0.2, 2 },
 			{ originX + detail.x, detail.y or (level - 0.3), originZ + detail.z },
-			style.surfaces.ceiling,
+			surf(style, "ceiling", detail.cellX, detail.cellZ),
 			{ canCollide = false }
 		)
 	end
@@ -1007,7 +1115,7 @@ local function templateCaps(
 			originX + (template.cellX - 1) * cell + width / 2,
 			(bottom + top) / 2,
 			originZ + (template.cellZ - 1) * cell + depth / 2,
-		}, style.surfaces.templateCap)
+		}, surf(style, "templateCap", template.cellX, template.cellZ))
 	end
 end
 
@@ -1036,7 +1144,7 @@ local function templateBases(
 				originX + (template.cellX - 1) * cell + width / 2,
 				(top + base) / 2,
 				originZ + (template.cellZ - 1) * cell + depth / 2,
-			}, style.surfaces.templateBase)
+			}, surf(style, "templateBase", template.cellX, template.cellZ))
 		end
 	end
 end
@@ -1071,7 +1179,7 @@ local function templateModels(
 				level,
 				originZ + (template.cellZ - 1) * cell,
 			},
-			style.surfaces.ceiling,
+			surf(style, "ceiling", template.cellX, template.cellZ),
 			{ template = template.modelId }
 		)
 	end
@@ -1097,7 +1205,7 @@ local function templateMarkers(
 			"template:" .. template.ref,
 			{ template.w * cell, 0.2, template.d * cell },
 			{ originX + template.x, level + 0.1, originZ + template.z },
-			style.surfaces.ceiling,
+			surf(style, "ceiling", template.cellX, template.cellZ),
 			{ canCollide = false, tag = "qa" }
 		)
 	end
@@ -1105,6 +1213,7 @@ end
 
 function ChunkRenderer.describe(layout: any, options: any?): { Part }
 	local style = styleOf(options and options.style, options and options.surfaces)
+	style.zoned = zonedOf(layout, options)
 	local parts: { Part } = {}
 	local originX, originZ = LayoutModule.origin(layout)
 	local debug = options ~= nil and options.debug == true
