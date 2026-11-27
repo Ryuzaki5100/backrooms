@@ -159,6 +159,27 @@ H.test("terrain stays off chunk borders and ramps keep clear ends (D63, R5)", fu
 						end
 						-- (b) no ramp on the ring.
 						H.ok(not ring, where .. " ramp on ring cell " .. i .. "," .. j)
+						-- (b2) the high-end and low-end faces are open in the final layout
+						-- (#37): the lower-coordinate cell of a face owns its flag.
+						for _, sign in ipairs({ 1, -1 }) do
+							local fi = if ramp.axis == "x" and sign * ramp.dir < 0 then i - 1 else i
+							local fj = if ramp.axis == "z" and sign * ramp.dir < 0 then j - 1 else j
+							local sealedMap = if ramp.axis == "x"
+								then layout.sealedE
+								else layout.sealedS
+							if fi >= 1 and fj >= 1 then
+								H.ok(
+									not sealedMap[fi + (fj - 1) * n],
+									where
+										.. " ramp "
+										.. i
+										.. ","
+										.. j
+										.. (if sign == 1 then " high" else " low")
+										.. " end face sealed"
+								)
+							end
+						end
 						-- (c) the low end is neither a ramp nor solid.
 						local li = if ramp.axis == "x" then i - ramp.dir else i
 						local lj = if ramp.axis == "z" then j - ramp.dir else j
