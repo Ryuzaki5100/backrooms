@@ -789,6 +789,14 @@
               "maximum": 500000
             }
           }
+        },
+        "surfaces": {
+          "type": "object",
+          "properties": {
+            "default": {
+              "type": "object"
+            }
+          }
         }
       }
     },

@@ -14,6 +14,7 @@ local ChunkRenderer = require("../src/shared/procgen/grid/ChunkRenderer")
 local Metrics = require("../src/shared/procgen/Metrics")
 local World = require("../src/shared/procgen/World")
 local Level0 = require("../src/config/levels/Level_0")
+local Surfaces = require("../src/shared/procgen/level/systems/surfaces")
 
 local seed = tonumber(process.args[1]) or 42
 local worldChunks = tonumber(process.args[2]) or 3
@@ -47,6 +48,7 @@ local renderOptions = {
 		budget = ((config.render or {}).budget or {}).parts or 8000,
 		materials = style.materials,
 	},
+	surfaces = Surfaces.resolve(config),
 	enclosure = (config.render or {}).enclosure,
 	worldChunks = size.chunks,
 }

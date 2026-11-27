@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Noclip Protocol material library",
+  "description": "Surface material records referenced by style.surfaces. Each entry under materials is validated against $defs.material by tools/ConfigGen.validateMaterials (the in-house validator has no $ref and no map-valued additionalProperties).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "materials"],
+  "properties": {
+    "schema": { "type": "integer", "minimum": 1, "maximum": 1 },
+    "materials": { "type": "object" }
+  },
+  "$defs": {
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "color"],
+      "properties": {
+        "base": {
+          "type": "string",
+          "enum": [
+            "Plastic", "SmoothPlastic", "Wood", "WoodPlanks", "Marble", "Basalt", "Slate",
+            "CrackedLava", "Concrete", "Limestone", "Granite", "Pavement", "Brick", "Pebble",
+            "Cobblestone", "Rock", "Sandstone", "CorrodedMetal", "DiamondPlate", "Foil", "Metal",
+            "Grass", "LeafyGrass", "Sand", "Fabric", "Snow", "Mud", "Ground", "Asphalt", "Salt",
+            "Ice", "Glacier", "Glass", "Neon", "ForceField", "Cardboard", "Carpet", "CeramicTiles",
+            "ClayRoofTiles", "RoofShingles", "Leather", "Plaster", "Rubber"
+          ]
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]$"
+            },
+            {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          ]
+        },
+        "variant": { "type": "string", "minLength": 1 },
+        "reflectance": { "type": "number", "minimum": 0, "maximum": 1 },
+        "transparency": { "type": "number", "minimum": 0, "maximum": 1 },
+        "textures": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["face", "texture", "studsU", "studsV"],
+            "properties": {
+              "face": {
+                "type": "string",
+                "enum": ["Top", "Bottom", "Front", "Back", "Left", "Right", "all"]
+              },
+              "texture": { "type": "string", "pattern": "^rbxassetid://[0-9]+$" },
+              "studsU": { "type": "number", "minimum": 0.01, "maximum": 1000 },
+              "studsV": { "type": "number", "minimum": 0.01, "maximum": 1000 },
+              "color3": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]$"
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "items": { "type": "number", "minimum": 0, "maximum": 1 }
+                  }
+                ]
+              },
+              "transparency": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

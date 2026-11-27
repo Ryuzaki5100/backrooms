@@ -86,6 +86,13 @@ type Part = {
 	-- A clone order, not a box: `Build.apply` clones this asset id instead of
 	-- creating a part (task 0038).
 	template: string?,
+	-- The surface role the spec was emitted for (ADR 0033 D77), plus the optional
+	-- extras of its material record; Build applies them.
+	surface: string,
+	variant: string?,
+	reflectance: number?,
+	transparency: number?,
+	textures: { any }?,
 }
 
 local DEFAULTS = {
@@ -108,17 +115,65 @@ local function budgetOf(value: any): number
 	return 1200
 end
 
-local function styleOf(style: any): any
+-- Surface roles (ADR 0033 D77). A role with no record borrows another role's, as
+-- every part kind did before roles existed; wall, floor and ceiling are the roots.
+local ROLES = {
+	"floor",
+	"ceiling",
+	"wall",
+	"ramp",
+	"step",
+	"column",
+	"soffit",
+	"hangWall",
+	"perimeter",
+	"mass",
+	"templateCap",
+	"templateBase",
+}
+local ROLE_FALLBACK: { [string]: string } = {
+	ramp = "floor",
+	step = "floor",
+	column = "wall",
+	soffit = "wall",
+	hangWall = "wall",
+	perimeter = "wall",
+	mass = "wall",
+	templateCap = "ceiling",
+	templateBase = "floor",
+}
+
+-- One record per role, each tagged with its role so `add` can stamp
+-- `spec.surface`. `given` is `options.surfaces` (resolved material records) and
+-- wins over `materials`, the legacy wall / floor / ceiling trio, which wins over
+-- DEFAULTS. Without `given` the records are today's materials exactly.
+local function surfacesOf(materials: any, given: any): any
+	local function pick(role: string): any
+		local record = if given ~= nil then given[role] else nil
+		if record ~= nil then
+			return record
+		end
+		local fallback = ROLE_FALLBACK[role]
+		if fallback ~= nil then
+			return pick(fallback)
+		end
+		return materials[role] or DEFAULTS.materials[role]
+	end
+	local out = {}
+	for _, role in ipairs(ROLES) do
+		local record = table.clone(pick(role))
+		record.surface = role
+		out[role] = record
+	end
+	return out
+end
+
+local function styleOf(style: any, surfaces: any): any
 	local s = style or {}
-	local materials = s.materials or {}
 	return {
 		wallThickness = s.wallThickness or DEFAULTS.wallThickness,
 		budget = budgetOf(s.budget),
-		materials = {
-			wall = materials.wall or DEFAULTS.materials.wall,
-			floor = materials.floor or DEFAULTS.materials.floor,
-			ceiling = materials.ceiling or DEFAULTS.materials.ceiling,
-		},
+		surfaces = surfacesOf(s.materials or {}, surfaces),
 	}
 end
 
@@ -141,6 +196,11 @@ local function add(
 		material = material.material,
 		color = material.color,
 		canCollide = true,
+		surface = material.surface,
+		variant = material.variant,
+		reflectance = material.reflectance,
+		transparency = material.transparency,
+		textures = material.textures,
 	}
 	if extra ~= nil then
 		for key, value in pairs(extra) do
@@ -271,7 +331,7 @@ local function floors(
 				originX + (i - 1) * cell + width / 2,
 				(level + base) / 2,
 				originZ + (j - 1) * cell + depth / 2,
-			}, style.materials.floor)
+			}, style.surfaces.floor)
 		end
 	end
 end
@@ -342,7 +402,7 @@ local function ceilings(
 				originX + (i - 1) * cell + width / 2,
 				(level + top) / 2,
 				originZ + (j - 1) * cell + depth / 2,
-			}, style.materials.ceiling)
+			}, style.surfaces.ceiling)
 		end
 	end
 end
@@ -383,7 +443,7 @@ local function solids(
 				originX + (start - 1) * cell + length / 2,
 				level + height / 2,
 				originZ + (j - 0.5) * cell,
-			}, style.materials.wall)
+			}, style.surfaces.mass)
 			i += 1
 		end
 	end
@@ -457,7 +517,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				originX + i * cell,
 				bottom + (top - bottom) / 2,
 				originZ + (start - 1) * cell + length / 2,
-			}, style.materials.wall)
+			}, style.surfaces.wall)
 			j += 1
 		end
 	end
@@ -497,7 +557,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				originX + (start - 1) * cell + length / 2,
 				bottom + (top - bottom) / 2,
 				originZ + j * cell,
-			}, style.materials.wall)
+			}, style.surfaces.wall)
 			i += 1
 		end
 	end
@@ -579,7 +639,7 @@ local function soffits(
 				originX + i * cell,
 				low + (high - low) / 2,
 				originZ + (start - 1) * cell + length / 2,
-			}, style.materials.wall)
+			}, style.surfaces.soffit)
 			j += 1
 		end
 	end
@@ -626,7 +686,7 @@ local function soffits(
 				originX + (start - 1) * cell + length / 2,
 				low + (high - low) / 2,
 				originZ + j * cell,
-			}, style.materials.wall)
+			}, style.surfaces.soffit)
 			i += 1
 		end
 	end
@@ -655,7 +715,7 @@ local function columns(
 					originX + (i - 0.5) * cell,
 					level + height / 2,
 					originZ + (j - 0.5) * cell,
-				}, style.materials.wall)
+				}, style.surfaces.column)
 			end
 		end
 	end
@@ -708,7 +768,7 @@ local function hangWalls(
 				originX + i * cell,
 				hangBottom + (top - hangBottom) / 2,
 				originZ + (start - 1) * cell + length / 2,
-			}, style.materials.wall)
+			}, style.surfaces.hangWall)
 			j += 1
 		end
 	end
@@ -749,7 +809,7 @@ local function hangWalls(
 				originX + (start - 1) * cell + length / 2,
 				hangBottom + (top - hangBottom) / 2,
 				originZ + j * cell,
-			}, style.materials.wall)
+			}, style.surfaces.hangWall)
 			i += 1
 		end
 	end
@@ -772,7 +832,7 @@ local function ramps(parts: { Part }, layout: any, originX: number, originZ: num
 					originX + (i - 0.5) * cell,
 					(high + low) / 2,
 					originZ + (j - 0.5) * cell,
-				}, style.materials.floor, { yaw = yaw, wedge = true })
+				}, style.surfaces.ramp, { yaw = yaw, wedge = true })
 			end
 		end
 	end
@@ -806,7 +866,7 @@ local function steps(parts: { Part }, layout: any, originX: number, originZ: num
 						ownerOf(layout),
 						{ STEP_DEPTH, high - low, cell },
 						{ x, low + (high - low) / 2, originZ + (j - 0.5) * cell },
-						style.materials.floor
+						style.surfaces.step
 					)
 				end
 			end
@@ -832,7 +892,7 @@ local function steps(parts: { Part }, layout: any, originX: number, originZ: num
 						ownerOf(layout),
 						{ cell, high - low, STEP_DEPTH },
 						{ originX + (i - 0.5) * cell, low + (high - low) / 2, z },
-						style.materials.floor
+						style.surfaces.step
 					)
 				end
 			end
@@ -867,7 +927,7 @@ local function perimeter(
 			owner,
 			{ thickness, height, span },
 			{ originX, centreY, originZ + span / 2 },
-			style.materials.wall
+			style.surfaces.perimeter
 		)
 	end
 	if layout.cx == worldChunks - 1 then
@@ -877,7 +937,7 @@ local function perimeter(
 			owner,
 			{ thickness, height, span },
 			{ originX + span, centreY, originZ + span / 2 },
-			style.materials.wall
+			style.surfaces.perimeter
 		)
 	end
 	if layout.cz == 0 then
@@ -887,7 +947,7 @@ local function perimeter(
 			owner,
 			{ span, height, thickness },
 			{ originX + span / 2, centreY, originZ },
-			style.materials.wall
+			style.surfaces.perimeter
 		)
 	end
 	if layout.cz == worldChunks - 1 then
@@ -897,7 +957,7 @@ local function perimeter(
 			owner,
 			{ span, height, thickness },
 			{ originX + span / 2, centreY, originZ + span },
-			style.materials.wall
+			style.surfaces.perimeter
 		)
 	end
 end
@@ -918,7 +978,7 @@ local function details(
 			"detail:" .. detail.id,
 			{ 2, 0.2, 2 },
 			{ originX + detail.x, detail.y or (level - 0.3), originZ + detail.z },
-			style.materials.ceiling,
+			style.surfaces.ceiling,
 			{ canCollide = false }
 		)
 	end
@@ -947,7 +1007,7 @@ local function templateCaps(
 			originX + (template.cellX - 1) * cell + width / 2,
 			(bottom + top) / 2,
 			originZ + (template.cellZ - 1) * cell + depth / 2,
-		}, style.materials.ceiling)
+		}, style.surfaces.templateCap)
 	end
 end
 
@@ -976,7 +1036,7 @@ local function templateBases(
 				originX + (template.cellX - 1) * cell + width / 2,
 				(top + base) / 2,
 				originZ + (template.cellZ - 1) * cell + depth / 2,
-			}, style.materials.floor)
+			}, style.surfaces.templateBase)
 		end
 	end
 end
@@ -1011,7 +1071,7 @@ local function templateModels(
 				level,
 				originZ + (template.cellZ - 1) * cell,
 			},
-			style.materials.ceiling,
+			style.surfaces.ceiling,
 			{ template = template.modelId }
 		)
 	end
@@ -1037,14 +1097,14 @@ local function templateMarkers(
 			"template:" .. template.ref,
 			{ template.w * cell, 0.2, template.d * cell },
 			{ originX + template.x, level + 0.1, originZ + template.z },
-			style.materials.ceiling,
+			style.surfaces.ceiling,
 			{ canCollide = false, tag = "qa" }
 		)
 	end
 end
 
 function ChunkRenderer.describe(layout: any, options: any?): { Part }
-	local style = styleOf(options and options.style)
+	local style = styleOf(options and options.style, options and options.surfaces)
 	local parts: { Part } = {}
 	local originX, originZ = LayoutModule.origin(layout)
 	local debug = options ~= nil and options.debug == true

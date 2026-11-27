@@ -40,6 +40,48 @@ local function materialOf(name: string): Enum.Material
 	return Enum.Material.SmoothPlastic
 end
 
+local ALL_FACES = {
+	Enum.NormalId.Top,
+	Enum.NormalId.Bottom,
+	Enum.NormalId.Front,
+	Enum.NormalId.Back,
+	Enum.NormalId.Left,
+	Enum.NormalId.Right,
+}
+
+-- Texture children from a material record (ADR 0033 D77). `face` is a NormalId
+-- name or "all"; `studsU` / `studsV` are the tile size in studs; `color3` is
+-- already an {r, g, b} array (surfaces.resolve normalises hex).
+local function applyTextures(part: BasePart, textures: { any }): ()
+	for _, entry in ipairs(textures) do
+		local faces: { Enum.NormalId } = {}
+		if entry.face == "all" then
+			faces = ALL_FACES
+		else
+			local ok, face = pcall(function()
+				return Enum.NormalId[entry.face]
+			end)
+			if ok and face ~= nil then
+				faces = { face }
+			end
+		end
+		for _, face in ipairs(faces) do
+			local texture = Instance.new("Texture")
+			texture.Face = face
+			texture.Texture = entry.texture
+			texture.StudsPerTileU = entry.studsU
+			texture.StudsPerTileV = entry.studsV
+			if entry.color3 ~= nil then
+				texture.Color3 = Color3.new(entry.color3[1], entry.color3[2], entry.color3[3])
+			end
+			if entry.transparency ~= nil then
+				texture.Transparency = entry.transparency
+			end
+			texture.Parent = part
+		end
+	end
+end
+
 -- A template is resolved by `noclipTemplateId`, not by `Name`: the name carries
 -- the variant (`setpiece_manila_room_a`), the attribute carries the id a level
 -- names (`20-assets/templates/contract.md`). An exact-name child still wins, so
@@ -149,6 +191,21 @@ local function instanceSpec(spec: any, folder: Folder): ()
 	part.CanCollide = spec.canCollide ~= false
 	part.Material = materialOf(spec.material)
 	part.Color = Color3.new(spec.color[1], spec.color[2], spec.color[3])
+	-- Optional extras of the surface's material record. A MaterialVariant is applied
+	-- by name; it only takes effect when MaterialService holds a variant of that
+	-- name for the base material.
+	if spec.variant ~= nil then
+		part.MaterialVariant = spec.variant
+	end
+	if spec.reflectance ~= nil then
+		part.Reflectance = spec.reflectance
+	end
+	if spec.transparency ~= nil then
+		part.Transparency = spec.transparency
+	end
+	if spec.textures ~= nil then
+		applyTextures(part, spec.textures)
+	end
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part:SetAttribute("noclipKind", spec.kind)

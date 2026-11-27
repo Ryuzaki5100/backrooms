@@ -22,6 +22,9 @@ local SCHEMA_PATH = "config/schema.json"
 local ADDON_SCHEMA_PATH = "config/addon.schema.json"
 local LEVELS_DIR = "config/levels"
 local OUT_DIR = "src/config/levels"
+local MATERIALS_PATH = "config/assets/materials.json"
+local MATERIALS_SCHEMA_PATH = "config/materials.schema.json"
+local MATERIALS_OUT = "src/config/assets/Materials.luau"
 
 local checkOnly = false
 for _, argument in ipairs(process.args or {}) do
@@ -138,6 +141,40 @@ for _, name in ipairs(entries) do
 				written += 1
 				print("[write]  " .. output.path)
 			end
+		end
+	end
+end
+
+-- Material library: validate, then emit src/config/assets/Materials.luau.
+local materialsSchema = serde.decode("json", fs.readFile(MATERIALS_SCHEMA_PATH))
+local libraryDecoded, library = pcall(function()
+	return serde.decode("json", fs.readFile(MATERIALS_PATH))
+end)
+if not libraryDecoded then
+	print("[parse]  " .. MATERIALS_PATH .. ": " .. tostring(library))
+	failures += 1
+else
+	local materialErrors = ConfigGen.validateMaterials(materialsSchema, library)
+	if #materialErrors > 0 then
+		for _, errorMessage in ipairs(materialErrors) do
+			print("[schema] " .. MATERIALS_PATH .. " " .. errorMessage)
+		end
+		failures += 1
+	else
+		local text = ConfigGen.renderMaterials(library, MATERIALS_PATH)
+		if checkOnly then
+			local existing = if fs.isFile(MATERIALS_OUT) then fs.readFile(MATERIALS_OUT) else nil
+			if existing ~= text then
+				print("[drift]  " .. MATERIALS_OUT .. " is out of date with " .. MATERIALS_PATH)
+				failures += 1
+			end
+		else
+			if not fs.isDir("src/config/assets") then
+				fs.writeDir("src/config/assets")
+			end
+			fs.writeFile(MATERIALS_OUT, text)
+			written += 1
+			print("[write]  " .. MATERIALS_OUT)
 		end
 	end
 end

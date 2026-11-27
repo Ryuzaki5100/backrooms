@@ -32,6 +32,8 @@ local ChunkLayout = require(Procgen:WaitForChild("grid"):WaitForChild("ChunkLayo
 local ChunkRenderer = require(Procgen:WaitForChild("grid"):WaitForChild("ChunkRenderer"))
 local Streaming = require(Procgen:WaitForChild("runtime"):WaitForChild("Streaming"))
 local Level = require(Procgen:WaitForChild("level"):WaitForChild("Level"))
+local Surfaces =
+	require(Procgen:WaitForChild("level"):WaitForChild("systems"):WaitForChild("surfaces"))
 
 local IS_STUDIO = RunService:IsStudio()
 local WORLD_FOLDER = "NoclipWorld"
@@ -139,6 +141,7 @@ function LevelHost.start(levelId: string): Host
 			budget = (render.budget or {}).parts or 8000,
 			materials = style.materials,
 		},
+		surfaces = Surfaces.resolve(config),
 		enclosure = render.enclosure,
 		worldChunks = size.chunks,
 	}

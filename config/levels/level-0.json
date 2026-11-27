@@ -169,6 +169,22 @@
   "style": {
     "budget": {
       "parts": 6000
+    },
+    "surfaces": {
+      "default": {
+        "floor": "l0.carpet",
+        "ceiling": "l0.ceiling",
+        "wall": "l0.wall",
+        "ramp": "l0.carpet",
+        "step": "l0.carpet",
+        "column": "l0.wall",
+        "soffit": "l0.wall",
+        "hangWall": "l0.wall",
+        "perimeter": "l0.wall",
+        "mass": "l0.wall",
+        "templateCap": "l0.ceiling",
+        "templateBase": "l0.carpet"
+      }
     }
   },
   "props": [

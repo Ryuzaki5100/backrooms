@@ -44,6 +44,9 @@ local spec_render = if script ~= nil
 local spec_style = if script ~= nil
 	then require(script.Parent.systems.style)
 	else require("./systems/style")
+local spec_surfaces = if script ~= nil
+	then require(script.Parent.systems.surfaces)
+	else require("./systems/surfaces")
 local spec_lighting = if script ~= nil
 	then require(script.Parent.systems.lighting)
 	else require("./systems/lighting")
@@ -80,6 +83,7 @@ local specs: { any } = {
 	spec_visibility,
 	spec_render,
 	spec_style,
+	spec_surfaces,
 	spec_lighting,
 	spec_props,
 	spec_tileset,
