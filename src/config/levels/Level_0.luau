@@ -260,6 +260,22 @@ return {
 		["budget"] = {
 			["parts"] = 6000,
 		},
+		["surfaces"] = {
+			["default"] = {
+				["ceiling"] = "l0.ceiling",
+				["column"] = "l0.wall",
+				["floor"] = "l0.carpet",
+				["hangWall"] = "l0.wall",
+				["mass"] = "l0.wall",
+				["perimeter"] = "l0.wall",
+				["ramp"] = "l0.carpet",
+				["soffit"] = "l0.wall",
+				["step"] = "l0.carpet",
+				["templateBase"] = "l0.carpet",
+				["templateCap"] = "l0.ceiling",
+				["wall"] = "l0.wall",
+			},
+		},
 	},
 	["templates"] = {
 		{

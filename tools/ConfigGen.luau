@@ -152,4 +152,39 @@ function ConfigGen.renderAddons(base: any, addons: { any }, sourcePath: string):
 	return header .. "return " .. emit({ base = base, addons = addons }, 0) .. "\n"
 end
 
+-- The material library (config/assets/materials.json). The in-house validator has
+-- no $ref and no map-valued additionalProperties, so the top level is validated
+-- against the schema root and each entry against its `$defs.material`.
+function ConfigGen.validateMaterials(schema: any, library: any): { string }
+	local errors = Schema.validate(schema, library)
+	if type(library) ~= "table" or type(library.materials) ~= "table" then
+		return errors
+	end
+	local ids = {}
+	for id in pairs(library.materials) do
+		table.insert(ids, tostring(id))
+	end
+	table.sort(ids)
+	for _, id in ipairs(ids) do
+		if not string.match(id, "^[%w_]+[%w_.%-]*$") then
+			table.insert(errors, `$.materials.{id}: invalid material id`)
+		end
+		for _, message in ipairs(Schema.validate(schema["$defs"].material, library.materials[id])) do
+			table.insert(errors, `$.materials.{id}{string.sub(message, 2)}`)
+		end
+	end
+	return errors
+end
+
+function ConfigGen.renderMaterials(library: any, sourcePath: string): string
+	local header = table.concat({
+		"--!strict",
+		"--",
+		"-- Generated from " .. sourcePath .. " by scripts/gen-config.luau.",
+		"-- Do not edit by hand: edit the JSON and run `lune run scripts/gen-config.luau`.",
+		"",
+	}, "\n")
+	return header .. "return " .. emit(library, 0) .. "\n"
+end
+
 return ConfigGen
