@@ -96,6 +96,17 @@ function Strategy.validate(config: any): { string }
 		table.insert(problems, "world.boundaryMode: must be wrap, wall or infinite")
 	end
 
+	if
+		world.superChunkChunks ~= nil
+		and (
+			type(world.superChunkChunks) ~= "number"
+			or world.superChunkChunks < 2
+			or world.superChunkChunks % 1 ~= 0
+		)
+	then
+		table.insert(problems, "world.superChunkChunks: must be an integer of at least 2")
+	end
+
 	local visibility = config.visibility or {}
 	if visibility.backdrop ~= nil and visibility.backdrop ~= "horizon" then
 		table.insert(problems, "visibility.backdrop: only 'horizon' is defined")

@@ -7,10 +7,11 @@
 -- passes player positions in and gets load/unload key lists out, so the policy
 -- is testable under Lune.
 --
--- Keys are ABSOLUTE chunk coordinates, "cx:cz", with no wrapping. Generation
--- wraps by itself (a chunk at cx + worldChunks generates identically to cx), so
--- the runtime places chunk (cx, cz) at (cx * chunkStuds, cz * chunkStuds) and a
--- player walking past the period simply keeps meeting new absolute keys.
+-- Keys are ABSOLUTE chunk coordinates, "cx:cz", with no wrapping. On an
+-- `infinite` world (ADR 0038) generation is a pure function of the unbounded
+-- logical (cx, cz), so the runtime places chunk (cx, cz) at (cx * chunkStuds,
+-- cz * chunkStuds) and a player walking on keeps meeting content that never
+-- repeats. (A `wrap` world still generates chunk cx + worldChunks as cx.)
 --
 -- Chunk (cx, cz) covers x in [cx * chunkStuds, (cx + 1) * chunkStuds), same for z.
 --

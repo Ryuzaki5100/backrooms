@@ -83,6 +83,8 @@ function OpenAdditive.world(config: any, seed: number): any
 		cell = cell,
 		chunks = size.chunks,
 		block = DEFAULTS.block,
+		-- Cells per axis. Wraps on a "wrap" world; on "infinite" it is only the
+		-- Metrics analysis window and content never reads it (ADR 0038).
 		period = size.chunks * n,
 		boundary = boundary,
 		blocks = {},

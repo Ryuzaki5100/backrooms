@@ -295,14 +295,13 @@
   },
   "world": {
     "sizeTier": "vast",
-    "boundaryMode": "wrap",
+    "boundaryMode": "infinite",
     "walkSpeed": 16,
     "generationRadius": 2,
     "unloadRadius": 3,
     "maxChunksPerFrame": 2,
     "maxChunksPerSecond": 8,
-    "maxLoadedChunksPerPlayer": 25,
-    "wrapMarginChunks": 1
+    "maxLoadedChunksPerPlayer": 25
   },
   "visibility": {
     "occluders": true,

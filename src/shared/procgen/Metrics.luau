@@ -8,7 +8,10 @@
 -- independent of the renderer.
 --
 -- Wrap-aware: a region or a sightline may cross the seam, so every neighbour
--- lookup goes through World.wrap.
+-- lookup goes through `fold`, which is World.wrap on a torus. On an `infinite`
+-- world (ADR 0038) coordinates are unbounded and `fold` is the identity; the
+-- analysis then covers the window [0, period) of cells, and a cell outside it
+-- has no layout, so it reads as solid and ends every region and sightline.
 --
 -- Regions are walk regions (ADR 0031 D60/D61): non-solid cells joined across
 -- unsealed faces whose floors meet (a step within stepMax, or a ramp end), the
@@ -30,6 +33,14 @@ local Terrain = if script ~= nil
 
 local Metrics = {}
 
+-- Canonical cell coordinate: wrapped unless the world is infinite.
+local function fold(make: any, value: number): number
+	if make.boundary == "infinite" then
+		return value
+	end
+	return World.wrap(value, make.period)
+end
+
 local function key(cx: number, cz: number): string
 	return cx .. ":" .. cz
 end
@@ -38,18 +49,18 @@ local function cellIndex(layout: any, i: number, j: number): number
 	return i + (j - 1) * layout.n
 end
 
--- Accessors over a set of chunks, in canonical (wrapped) cell coordinates.
+-- Accessors over a set of chunks, in canonical (wrapped, or raw when infinite) cell
+-- coordinates.
 local function accessors(make: any, layouts: { [string]: any })
 	local n = make.n
-	local period = make.period
 	local stepMax = Terrain.stepMax(make)
 
 	local function chunkOf(value: number): number
-		return math.floor(World.wrap(value, period) / n)
+		return math.floor(fold(make, value) / n)
 	end
 
 	local function localOf(value: number): number
-		return math.floor(World.wrap(value, period)) % n + 1
+		return math.floor(fold(make, value)) % n + 1
 	end
 
 	local function layoutAt(gx: number, gz: number): any
@@ -193,7 +204,7 @@ function Metrics.compute(make: any, layouts: { [string]: any }, options: any?): 
 	local regions = {}
 	local regionOf: { [string]: number } = {}
 	local function regionKey(gx: number, gz: number): string
-		return World.wrap(gx, period) .. ":" .. World.wrap(gz, period)
+		return fold(make, gx) .. ":" .. fold(make, gz)
 	end
 	for gx = 0, period - 1 do
 		for gz = 0, period - 1 do
@@ -210,8 +221,8 @@ function Metrics.compute(make: any, layouts: { [string]: any }, options: any?): 
 					head += 1
 					size += 1
 					for _, axis in ipairs(AXES) do
-						local nx = World.wrap(cellX + axis[1], period)
-						local nz = World.wrap(cellZ + axis[2], period)
+						local nx = fold(make, cellX + axis[1])
+						local nz = fold(make, cellZ + axis[2])
 						local nKey = regionKey(nx, nz)
 						if
 							not seen[nKey]
@@ -267,8 +278,8 @@ function Metrics.compute(make: any, layouts: { [string]: any }, options: any?): 
 						if not access.faceOpen(cx, cz, axis[3]) then
 							break
 						end
-						cx = World.wrap(cx + axis[1], period)
-						cz = World.wrap(cz + axis[2], period)
+						cx = fold(make, cx + axis[1])
+						cz = fold(make, cz + axis[2])
 						if access.solidAt(cx, cz) then
 							break
 						end
