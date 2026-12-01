@@ -7,8 +7,9 @@
 -- This is the former LevelRuntime body, moved unchanged in behaviour.
 --
 -- Chunk keys are absolute ("cx:cz", no wrapping); chunk (cx, cz) is placed at
--- (cx * chunkStuds, cz * chunkStuds). Generation wraps by itself, so walking past
--- the world period just meets new absolute keys that generate like old ones.
+-- (cx * chunkStuds, cz * chunkStuds). Level 0 is logically infinite (ADR 0038):
+-- generation is a pure function of the unbounded logical (cx, cz), negatives
+-- included, so absolute keys never repeat. Physical re-centring is a later task.
 --
 -- Studio-only overrides (never read in a published server):
 --   Workspace attribute NoclipSeed (number)       fixes the seed

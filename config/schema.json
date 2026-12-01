@@ -1201,6 +1201,11 @@
             "infinite"
           ]
         },
+        "superChunkChunks": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 64
+        },
         "walkSpeed": {
           "type": "number",
           "minimum": 1,

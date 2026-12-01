@@ -35,6 +35,43 @@ local function fnv1a32(text: string, basis: number): number
 	return h
 end
 
+-- Exact decimal text of an integer-valued number. `tostring` is `%.14g`, which
+-- switches to scientific notation (and loses digits) from 1e14, so a coordinate
+-- near 2^53 would collide with its neighbours. Integers below 1e14 print the
+-- same either way, so existing hashes are unchanged.
+function Hash.int(value: number): string
+	if value % 1 == 0 then
+		return string.format("%.0f", value)
+	end
+	return tostring(value)
+end
+
+-- Two 32-bit lanes of an integer, exact for |value| <= 2^53 and for negatives
+-- (floored modulo, so -1 is lane 4294967295 / high 4294967295).
+function Hash.lanes(value: number): (number, number)
+	local lo = value % MOD32
+	local hi = math.floor(value / MOD32) % MOD32
+	return lo, hi
+end
+
+local function finalize(h: number): number
+	h = Hash.mul32(bit32.bxor(h, bit32.rshift(h, 16)), 2246822507)
+	h = Hash.mul32(bit32.bxor(h, bit32.rshift(h, 13)), 3266489909)
+	return bit32.bxor(h, bit32.rshift(h, 16))
+end
+
+-- Order-dependent 32-bit hash of (seed, salt, a, b) for unbounded integer
+-- coordinates, folded through 32-bit lanes so no float precision is lost.
+function Hash.coord(seed: number, salt: string, a: number, b: number): number
+	local h = fnv1a32(salt, BASIS_A)
+	for _, value in ipairs({ seed, a, b }) do
+		local lo, hi = Hash.lanes(value)
+		h = Hash.mul32(bit32.bxor(h, lo), FNV_PRIME)
+		h = finalize(bit32.bxor(h, hi))
+	end
+	return h
+end
+
 -- Low 32 bits of the fingerprint. Used where a number is needed (seeding).
 function Hash.u32(text: string, basis: number?): number
 	return fnv1a32(text, basis or BASIS_A)

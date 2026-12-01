@@ -35,6 +35,18 @@ H.test("endless needs an explicit size or infinite boundary", function()
 	H.ok(not pcall(World.resolve, level({ sizeTier = "endless" })), "must refuse")
 end)
 
+H.test("endless resolves to an analysis window on an infinite world", function()
+	local size = World.resolve(level({ sizeTier = "endless", boundaryMode = "infinite" }))
+	H.ok(size.chunks >= 3, "window is at least 3 chunks")
+	H.eq(size.studs, size.chunks * size.chunkSize)
+end)
+
+H.test("isInfinite reads the boundary mode", function()
+	H.eq(World.isInfinite(level({ boundaryMode = "infinite" })), true)
+	H.eq(World.isInfinite(level({ boundaryMode = "wrap" })), false)
+	H.eq(World.isInfinite(level({})), false)
+end)
+
 H.test("wrap is positive for negative coordinates", function()
 	H.eq(World.wrap(-1, 10), 9)
 	H.eq(World.wrap(-10, 10), 0)
@@ -47,6 +59,29 @@ H.test("distance is toroidal, not subtraction", function()
 	H.eq(World.distance(10, 10, 20, 10, 864), 10)
 	-- Half a world away is the maximum.
 	H.eq(World.distance(0, 0, 432, 0, 864), 432)
+end)
+
+H.test("distance without a period is plain, also across negatives and huge values", function()
+	H.eq(World.distance(0, 0, 863, 0), 863)
+	H.eq(World.distance(-3, -4, 0, 0), 5)
+	H.eq(World.distance(-(2 ^ 31), 0, 2 ^ 31 - 1, 0), 2 ^ 32 - 1)
+end)
+
+H.test("super-chunk anchors: size, floor and negative coordinates", function()
+	H.eq(World.superChunkSize(level({})), 8)
+	H.eq(World.superChunkSize(level({ superChunkChunks = 5 })), 5)
+	H.eq(World.superChunkOf(0, 8), 0)
+	H.eq(World.superChunkOf(7, 8), 0)
+	H.eq(World.superChunkOf(8, 8), 1)
+	H.eq(World.superChunkOf(-1, 8), -1)
+	H.eq(World.superChunkOf(-8, 8), -1)
+	H.eq(World.superChunkOf(-9, 8), -2)
+	for _, at in ipairs({ { -3, 4 }, { 0, 0 }, { 2 ^ 28, -(2 ^ 28) } }) do
+		local ax, az = World.superChunkAnchor(42, at[1], at[2], 5)
+		H.eq(World.superChunkOf(ax, 5), at[1])
+		H.eq(World.superChunkOf(az, 5), at[2])
+		H.ok(World.isAnchor(42, ax, az, 5), "the anchor is its own anchor")
+	end
 end)
 
 H.test("crossing time is derived from the resolved world", function()

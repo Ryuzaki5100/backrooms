@@ -342,7 +342,7 @@ return {
 		["occluders"] = true,
 	},
 	["world"] = {
-		["boundaryMode"] = "wrap",
+		["boundaryMode"] = "infinite",
 		["generationRadius"] = 2,
 		["maxChunksPerFrame"] = 2,
 		["maxChunksPerSecond"] = 8,
@@ -350,7 +350,6 @@ return {
 		["sizeTier"] = "vast",
 		["unloadRadius"] = 3,
 		["walkSpeed"] = 16,
-		["wrapMarginChunks"] = 1,
 	},
 	["zones"] = {
 		["default"] = "lobby",

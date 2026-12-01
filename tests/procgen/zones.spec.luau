@@ -40,6 +40,7 @@ local function baseConfig(): any
 	local config = clone(Level0)
 	config.world = clone(Level0.world)
 	config.world.worldSizeChunks = 3
+	config.world.boundaryMode = "wrap" -- the pins predate ADR 0038: Level 0 now ships infinite
 	return config
 end
 

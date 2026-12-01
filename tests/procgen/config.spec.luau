@@ -264,9 +264,15 @@ end)
 
 H.test("lint: ceiling.zoneBlocks must divide the blocks per axis on a wrap world", function()
 	-- Level 0: vast = 400 chunks x 18 cells / 6 = 1200 blocks per axis.
-	H.eq(lintProblems(function(_) end), "", "Level 0 (zoneBlocks 1) passes")
+	local function wrapProblems(mutate: (any) -> ()): string
+		return lintProblems(function(c)
+			c.world.boundaryMode = "wrap"
+			mutate(c)
+		end)
+	end
+	H.eq(wrapProblems(function(_) end), "", "Level 0 (zoneBlocks 1) passes")
 	H.eq(
-		lintProblems(function(c)
+		wrapProblems(function(c)
 			c.strategy.params.ceiling.zoneBlocks = 4
 		end),
 		"",
@@ -274,12 +280,14 @@ H.test("lint: ceiling.zoneBlocks must divide the blocks per axis on a wrap world
 	)
 	expectProblem(
 		function(c)
+			c.world.boundaryMode = "wrap"
 			c.strategy.params.ceiling.zoneBlocks = 7
 		end,
 		"strategy.params.ceiling.zoneBlocks: must divide the blocks per axis of a wrapping world (1200 blocks"
 	)
 	expectProblem(
 		function(c)
+			c.world.boundaryMode = "wrap"
 			c.world.worldSizeChunks = 4
 			c.strategy.params.ceiling.zoneBlocks = 5
 		end,
@@ -294,6 +302,20 @@ H.test("lint: ceiling.zoneBlocks must divide the blocks per axis on a wrap world
 		"",
 		"an infinite world has no seam"
 	)
+end)
+
+H.test("lint: superChunkChunks is capped at 64", function()
+	local function problems(value: number): string
+		local config = clone(level0)
+		config.world.superChunkChunks = value
+		return joined(Strategy.validate(config))
+	end
+	H.ok(
+		problems(65):find("world.superChunkChunks: must be an integer within [2,64]", 1, true)
+			~= nil,
+		"65 rejected"
+	)
+	H.eq(problems(64), "", "64 is allowed")
 end)
 
 H.test("lint: ramp counts must be positive integers", function()
