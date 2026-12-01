@@ -19,6 +19,7 @@ in {
     luau
     lune
     git
+    git-lfs
     jq
     curl
   ];
