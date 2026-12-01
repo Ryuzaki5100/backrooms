@@ -82,7 +82,7 @@ Rules:
 
 1. Issue first: every task has a GitHub issue.
 2. At most two workers at once, on disjoint files.
-3. Workers branch `prodev/<task-id>` off `feat/open-additive`.
+3. Workers branch `prodev/<task-id>` off `dev/framework`.
 4. The orchestrator reviews and merges.
 5. Nothing is done until verified: the suite, and Studio Play where it matters.
 6. Lore is cited from `60-lore/`, not paraphrased.
@@ -107,12 +107,12 @@ The previous noclip roles are archived in `docs/archive/noclip-orchestration/`.
 
 ## Studio bridge
 
-Roblox Studio is driven through its MCP server (registered globally in
-`~/.config/opencode/opencode.json` and per-project in `.opencode/opencode.json`).
+Roblox Studio is driven through its MCP server, registered for Claude Code in
+`.mcp.json` (the previous agent configuration is archived in
+`docs/archive/opencode-config/`).
 
 **Full procedure, cold start, and troubleshooting: `docs/RUNBOOK.md`.** Read it
-before improvising. Slash commands: `/sync` (reconcile files, Studio, GitHub) and
-`/doctor` (diagnose a broken bridge).
+before improvising.
 
 Verify the target session before editing:
 

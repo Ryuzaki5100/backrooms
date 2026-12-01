@@ -1,2 +1,3 @@
 vault=.prodev-vault
 slots=2
+check=devenv test

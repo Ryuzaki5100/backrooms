@@ -23,7 +23,7 @@ Identifiers (source of truth is `roblox.json`):
 ```sh
 cd ~/roblox/backrooms
 devenv up                      # terminal 1: Rojo server (files -> Studio)
-devenv shell -- opencode       # terminal 2: agent, with the same pinned tools
+devenv shell -- claude         # terminal 2: agent, with the same pinned tools
 studio-open                    # opens the tracked place in Studio
 ```
 
@@ -67,7 +67,7 @@ Two rules follow, and they explain almost every confusing situation:
 1. `cd ~/roblox/backrooms`
 2. `preflight` — expect every line `ok`. If something is `MISS`, jump to §9.
 3. Terminal 1: `devenv up` — Rojo listening on 34872. Leave it running.
-4. Terminal 2: `devenv shell -- opencode` — the agent inherits the pinned tools.
+4. Terminal 2: `devenv shell -- claude` — the agent inherits the pinned tools.
 5. `studio-open` — Studio opens **the tracked place**, not the cloud place.
 6. In Studio: **Plugins → Rojo → Connect**. Expect `127.0.0.1:34872` connected.
 7. In the agent, ask: *"verify the bridge"*. It should:
@@ -364,7 +364,7 @@ lint / fmt / build / sourcemap   # devenv script wrappers
 prodev context | task new | issue new | merge | log   # orchestration (AGENTS.md)
 ```
 
-Paths: `src/{server,client,shared}`, `place/`, `scripts/`, `.opencode/`, `.prodev-vault/`.
+Paths: `src/{server,client,shared}`, `place/`, `scripts/`, `.prodev-vault/`.
 Generated and ignored: `build/`, `sourcemap.json`, `globalTypes.d.luau`, `.devenv/`.
 Committed and pinned: `devenv.nix`, `devenv.yaml`, `devenv.lock`.
 
