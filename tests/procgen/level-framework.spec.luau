@@ -277,6 +277,7 @@ local function pinFingerprint(seed: number, extra: System.System?): (string, num
 	local config = table.clone(Level0) :: any
 	config.world = table.clone(Level0.world)
 	config.world.worldSizeChunks = 3
+	config.world.boundaryMode = "wrap" -- the pins predate ADR 0038: Level 0 now ships infinite
 	local make = OpenAdditive.world(config, seed)
 	if extra ~= nil then
 		local registry = Level.defaultRegistry()

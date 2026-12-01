@@ -264,9 +264,15 @@ end)
 
 H.test("lint: ceiling.zoneBlocks must divide the blocks per axis on a wrap world", function()
 	-- Level 0: vast = 400 chunks x 18 cells / 6 = 1200 blocks per axis.
-	H.eq(lintProblems(function(_) end), "", "Level 0 (zoneBlocks 1) passes")
+	local function wrapProblems(mutate: (any) -> ()): string
+		return lintProblems(function(c)
+			c.world.boundaryMode = "wrap"
+			mutate(c)
+		end)
+	end
+	H.eq(wrapProblems(function(_) end), "", "Level 0 (zoneBlocks 1) passes")
 	H.eq(
-		lintProblems(function(c)
+		wrapProblems(function(c)
 			c.strategy.params.ceiling.zoneBlocks = 4
 		end),
 		"",
@@ -274,12 +280,14 @@ H.test("lint: ceiling.zoneBlocks must divide the blocks per axis on a wrap world
 	)
 	expectProblem(
 		function(c)
+			c.world.boundaryMode = "wrap"
 			c.strategy.params.ceiling.zoneBlocks = 7
 		end,
 		"strategy.params.ceiling.zoneBlocks: must divide the blocks per axis of a wrapping world (1200 blocks"
 	)
 	expectProblem(
 		function(c)
+			c.world.boundaryMode = "wrap"
 			c.world.worldSizeChunks = 4
 			c.strategy.params.ceiling.zoneBlocks = 5
 		end,

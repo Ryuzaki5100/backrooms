@@ -101,10 +101,11 @@ function Strategy.validate(config: any): { string }
 		and (
 			type(world.superChunkChunks) ~= "number"
 			or world.superChunkChunks < 2
+			or world.superChunkChunks > 64
 			or world.superChunkChunks % 1 ~= 0
 		)
 	then
-		table.insert(problems, "world.superChunkChunks: must be an integer of at least 2")
+		table.insert(problems, "world.superChunkChunks: must be an integer within [2,64]")
 	end
 
 	local visibility = config.visibility or {}
