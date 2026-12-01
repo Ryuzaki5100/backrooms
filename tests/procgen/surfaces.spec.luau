@@ -152,17 +152,23 @@ H.test("unmapped roles fall back, and zones override per region", function()
 	H.eq(next(Surfaces.resolve({})), nil)
 end)
 
-local function pinConfig(): any
+local function pinConfig(infinite: boolean?): any
 	local config = clone(Level0)
 	config.world = clone(Level0.world)
 	config.world.worldSizeChunks = 3
-	config.world.boundaryMode = "wrap" -- the pins predate ADR 0038: Level 0 now ships infinite
+	if not infinite then
+		config.world.boundaryMode = "wrap" -- the pins predate ADR 0038: Level 0 now ships infinite
+	end
 	return config
 end
 
 -- Hash of (kind, owner, material, colour) for every spec over 3x3 chunks.
-local function materialFingerprint(seed: number, surfaces: any?): (string, number)
-	local make = OpenAdditive.world(pinConfig(), seed)
+local function materialFingerprint(
+	seed: number,
+	surfaces: any?,
+	infinite: boolean?
+): (string, number)
+	local make = OpenAdditive.world(pinConfig(infinite), seed)
 	local lines = {}
 	for cz = 0, 2 do
 		for cx = 0, 2 do
@@ -205,6 +211,15 @@ H.test("material pin: today's per-part materials and colours", function()
 	local fp1337, count1337 = materialFingerprint(1337, nil)
 	H.eq(count1337, 569, "seed 1337 part count")
 	H.eq(fp1337, "9dc6483e2e5781c0", "seed 1337 material fingerprint")
+end)
+
+H.test("material pin: Level 0 as shipped (infinite) renders its own materials", function()
+	local fp42, count42 = materialFingerprint(42, nil, true)
+	H.eq(count42, 602, "seed 42 part count")
+	H.eq(fp42, "99fa71865f0ff7d0", "seed 42 material fingerprint")
+	local fp1337, count1337 = materialFingerprint(1337, nil, true)
+	H.eq(count1337, 571, "seed 1337 part count")
+	H.eq(fp1337, "f6250b109f6bae9e", "seed 1337 material fingerprint")
 end)
 
 H.test("every spec carries its surface role, and a role override reaches only that role", function()

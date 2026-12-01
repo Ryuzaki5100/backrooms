@@ -304,6 +304,20 @@ H.test("lint: ceiling.zoneBlocks must divide the blocks per axis on a wrap world
 	)
 end)
 
+H.test("lint: superChunkChunks is capped at 64", function()
+	local function problems(value: number): string
+		local config = clone(level0)
+		config.world.superChunkChunks = value
+		return joined(Strategy.validate(config))
+	end
+	H.ok(
+		problems(65):find("world.superChunkChunks: must be an integer within [2,64]", 1, true)
+			~= nil,
+		"65 rejected"
+	)
+	H.eq(problems(64), "", "64 is allowed")
+end)
+
 H.test("lint: ramp counts must be positive integers", function()
 	for _, key in ipairs({ "rampSpacing", "extraRampCells", "secondRampFaces" }) do
 		for _, bad in ipairs({ 0, 2.5 }) do
