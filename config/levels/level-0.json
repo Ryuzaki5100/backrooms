@@ -172,20 +172,48 @@
     },
     "surfaces": {
       "default": {
-        "floor": "l0.carpet",
-        "ceiling": "l0.ceiling",
-        "wall": "l0.wall",
-        "ramp": "l0.carpet",
-        "step": "l0.carpet",
-        "column": "l0.wall",
-        "soffit": "l0.wall",
-        "hangWall": "l0.wall",
-        "perimeter": "l0.wall",
-        "mass": "l0.wall",
-        "templateCap": "l0.ceiling",
-        "templateBase": "l0.carpet"
+        "floor": "floor.carpet",
+        "ceiling": "ceiling.plain",
+        "wall": "wall.straight",
+        "ramp": "floor.carpet",
+        "step": "floor.carpet",
+        "column": "wall.straight",
+        "soffit": "wall.straight",
+        "hangWall": "wall.straight",
+        "perimeter": "wall.straight",
+        "mass": "wall.straight",
+        "templateCap": "ceiling.plain",
+        "templateBase": "floor.carpet"
       }
-    }
+    },
+    "kit": {
+      "wall.straight": "l0.wall",
+      "wall.damaged": "l0.wall_damaged",
+      "floor.carpet": "l0.carpet",
+      "floor.carpet_stained": "l0.carpet_stained",
+      "ceiling.plain": "l0.ceiling",
+      "ceiling.damaged": "l0.ceiling_damaged"
+    },
+    "invariants": [
+      "ceiling.plain"
+    ],
+    "variants": [
+      {
+        "slot": "floor.carpet_stained",
+        "replaces": "floor.carpet",
+        "weight": 0.25
+      },
+      {
+        "slot": "wall.damaged",
+        "replaces": "wall.straight",
+        "weight": 0.1
+      },
+      {
+        "slot": "ceiling.damaged",
+        "replaces": "ceiling.plain",
+        "weight": 0.1
+      }
+    ]
   },
   "props": [
     {
@@ -274,8 +302,14 @@
       },
       "terrain": {
         "rise": 4,
-        "plateauShare": [0.06, 0.10],
-        "sunkenShare": [0.04, 0.07],
+        "plateauShare": [
+          0.06,
+          0.1
+        ],
+        "sunkenShare": [
+          0.04,
+          0.07
+        ],
         "rampChance": 1,
         "minHeadroom": 9
       },

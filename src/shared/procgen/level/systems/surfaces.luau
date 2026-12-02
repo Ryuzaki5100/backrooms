@@ -21,6 +21,8 @@ local Materials = if script ~= nil
 	)
 	else require("../../../../config/assets/Materials")
 
+local Rand = if script ~= nil then require(script.Parent.Parent.Rand) else require("../Rand")
+
 export type Library = { schema: number?, materials: { [string]: any } }
 
 -- A resolved surface: what ChunkRenderer copies onto a spec and Build applies.
@@ -257,13 +259,46 @@ local function toRecord(def: any): Record?
 	return record
 end
 
+local function sortedKeys(map: any): { string }
+	local keys = {}
+	for key in pairs(map) do
+		table.insert(keys, tostring(key))
+	end
+	table.sort(keys)
+	return keys
+end
+
+local function styleOf(level: any): any
+	return if type(level) == "table" and type(level.style) == "table" then level.style else {}
+end
+
+-- style.kit (slot id -> material id) or nil.
+local function kitOf(level: any): any
+	local kit = styleOf(level).kit
+	return if type(kit) == "table" then kit else nil
+end
+
+local function invariantSet(level: any): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	local list = styleOf(level).invariants
+	if type(list) == "table" then
+		for _, slot in ipairs(list) do
+			if type(slot) == "string" then
+				out[slot] = true
+			end
+		end
+	end
+	return out
+end
+
 -- style.surfaces: { default = { <role> = <id> }, <zoneId> = { <role> = <id> } }.
-local function validate(section: any, _level: any): { string }
+local function validate(section: any, level: any): { string }
 	local out: { string } = {}
 	if type(section) ~= "table" then
 		return { "style.surfaces must be an object" }
 	end
 	local library: any = Materials
+	local kit = kitOf(level)
 	local names = {}
 	for name in pairs(section) do
 		table.insert(names, tostring(name))
@@ -286,13 +321,32 @@ local function validate(section: any, _level: any): { string }
 				table.insert(out, `style.surfaces.{name}.{role}: unknown surface role`)
 			elseif type(id) ~= "string" then
 				table.insert(out, `style.surfaces.{name}.{role}: material id must be a string`)
-			elseif library.materials[id] == nil then
+			elseif not (kit ~= nil and kit[id] ~= nil) and library.materials[id] == nil then
 				table.insert(out, `style.surfaces.{name}.{role}: unknown material id '{id}'`)
 			end
 		end
 	end
 	for _, problem in ipairs(surfaces.validateLibrary(library)) do
 		table.insert(out, problem)
+	end
+	-- D101: a zone may not re-point a role whose default is an invariant slot.
+	local invariant = invariantSet(level)
+	local default = section.default
+	if type(default) == "table" then
+		for _, name in ipairs(names) do
+			local mapping = section[name]
+			if name ~= "default" and type(mapping) == "table" then
+				for _, role in ipairs(sortedKeys(mapping)) do
+					local base = default[role]
+					if type(base) == "string" and invariant[base] and mapping[role] ~= base then
+						table.insert(
+							out,
+							`style.surfaces.{name}.{role}: overrides invariant slot '{base}'`
+						)
+					end
+				end
+			end
+		end
 	end
 	return out
 end
@@ -323,9 +377,14 @@ function surfaces.resolve(level: any, zoneId: string?, library: Library?): { [st
 		return id
 	end
 
+	local kit = kitOf(level)
+
 	local function recordOf(role: string): Record?
 		local id = idOf(role)
 		if id ~= nil then
+			if kit ~= nil and kit[id] ~= nil then
+				id = kit[id]
+			end
 			local def = lib.materials[id]
 			if def == nil then
 				return nil
@@ -346,6 +405,127 @@ function surfaces.resolve(level: any, zoneId: string?, library: Library?): { [st
 		end
 	end
 	return out
+end
+
+local SLOT_PATTERN = "^[a-z0-9_]+$"
+
+local function validSlotId(slot: any): boolean
+	if type(slot) ~= "string" then
+		return false
+	end
+	for part in string.gmatch(slot, "[^.]+") do
+		if not string.match(part, SLOT_PATTERN) then
+			return false
+		end
+	end
+	return string.match(slot, "^%.") == nil and string.match(slot, "%.$") == nil and slot ~= ""
+end
+
+-- Problems with `style.kit`, `style.invariants` and `style.variants` (ADR 0039
+-- D101, D102). Every slot must resolve to a library material: an unfilled slot is
+-- an error naming the slot.
+function surfaces.validateKit(level: any, library: Library?): { string }
+	local lib: any = library or Materials
+	local style = styleOf(level)
+	local out: { string } = {}
+	local kit = style.kit
+	if kit ~= nil and type(kit) ~= "table" then
+		table.insert(out, "style.kit must be an object")
+		kit = nil
+	end
+	local known: { [string]: boolean } = {}
+	if kit ~= nil then
+		for _, slot in ipairs(sortedKeys(kit)) do
+			local id = kit[slot]
+			if not validSlotId(slot) then
+				table.insert(out, `style.kit.{slot}: slot id must be dotted lowercase words`)
+			elseif type(id) ~= "string" or lib.materials[id] == nil then
+				table.insert(
+					out,
+					`style.kit.{slot}: unfilled slot, unknown material '{tostring(id)}'`
+				)
+			else
+				known[slot] = true
+			end
+		end
+	end
+	local function filled(slot: any): boolean
+		return type(slot) == "string" and known[slot] == true
+	end
+	if style.invariants ~= nil then
+		if type(style.invariants) ~= "table" then
+			table.insert(out, "style.invariants must be a list")
+		else
+			for index, slot in ipairs(style.invariants) do
+				if not filled(slot) then
+					table.insert(out, `style.invariants[{index}]: unfilled slot '{tostring(slot)}'`)
+				end
+			end
+		end
+	end
+	if style.variants ~= nil then
+		if type(style.variants) ~= "table" then
+			table.insert(out, "style.variants must be a list")
+		else
+			for index, variant in ipairs(style.variants) do
+				local at = `style.variants[{index}]`
+				if type(variant) ~= "table" then
+					table.insert(out, `{at}: must be an object`)
+					continue
+				end
+				if not filled(variant.slot) then
+					table.insert(out, `{at}.slot: unfilled slot '{tostring(variant.slot)}'`)
+				end
+				if not filled(variant.replaces) then
+					table.insert(out, `{at}.replaces: unfilled slot '{tostring(variant.replaces)}'`)
+				elseif variant.replaces == variant.slot then
+					table.insert(out, `{at}: slot cannot replace itself`)
+				end
+				if not unitNumber(variant.weight) then
+					table.insert(out, `{at}.weight: must be a number in 0..1`)
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- The slot actually used where `slot` is asked for: a variant that replaces it
+-- wins when its draw lands under its weight. Draws come from a per-slot fork
+-- (`variant:<slot>`) keyed by `key` (a part or cell id), so they are
+-- deterministic and independent of every other system.
+function surfaces.pickSlot(level: any, slot: string, seed: number, key: any): string
+	local variants = styleOf(level).variants
+	if type(variants) ~= "table" then
+		return slot
+	end
+	for _, variant in ipairs(variants) do
+		if type(variant) == "table" and variant.replaces == slot then
+			local draw = Rand.hash01(seed, "style", "variant:" .. tostring(variant.slot), key)
+			if draw < (variant.weight :: number) then
+				return variant.slot
+			end
+		end
+	end
+	return slot
+end
+
+-- Record for a kit slot after variant drawing; nil when the slot is unfilled.
+function surfaces.resolveSlot(
+	level: any,
+	slot: string,
+	seed: number,
+	key: any,
+	library: Library?
+): Record?
+	local lib: any = library or Materials
+	local kit = kitOf(level)
+	if kit == nil then
+		return nil
+	end
+	local id = kit[surfaces.pickSlot(level, slot, seed, key)]
+	local def = if id ~= nil then lib.materials[id] else nil
+	return if def ~= nil then toRecord(def) else nil
 end
 
 surfaces.id = "surfaces"
