@@ -42,7 +42,6 @@
 			<token name="PredictiveStreamingMode">0</token>
 			<token name="RejectCharacterDeletions">0</token>
 			<token name="RenderingCacheOptimizations">0</token>
-			<token name="ReplicateInstanceDestroySetting">0</token>
 			<token name="ReplicationFrequency">0</token>
 			<token name="ReplicationThroughput">0</token>
 			<token name="Retargeting">0</token>
@@ -103,6 +102,7 @@
 			<Ref name="PrimaryPart">null</Ref>
 			<float name="ScaleFactor">1</float>
 			<SharedString name="SlimHash">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<SharedString name="SlimNormalizationData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 			<OptionalCoordinateFrame name="WorldPivotData"></OptionalCoordinateFrame>
 			<BinaryString name="AttributesSerialize"></BinaryString>
 			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -236,27 +236,27 @@ gcLgc4RKxr21zq2UlJSM]]></BinaryString>
 		<Item class="Camera" referent="RBX7bca6100f2a2471f8bcf4178316af70e">
 			<Properties>
 				<CoordinateFrame name="CFrame">
-					<X>815.511719</X>
-					<Y>4.60165882</Y>
-					<Z>462.53183</Z>
-					<R00>-0.111507803</R00>
-					<R01>-0.0456928052</R01>
-					<R02>-0.992712557</R02>
+					<X>546.620911</X>
+					<Y>11.0954189</Y>
+					<Z>346.77652</Z>
+					<R00>-0.270519674</R00>
+					<R01>-0.0101680877</R01>
+					<R02>0.96266073</R02>
 					<R10>-0</R10>
-					<R11>0.998942435</R11>
-					<R12>-0.045979552</R12>
-					<R20>0.993763626</R20>
-					<R21>-0.00512707885</R21>
-					<R22>-0.111389861</R22>
+					<R11>0.99994421</R11>
+					<R12>0.0105618937</R12>
+					<R20>-0.962714434</R20>
+					<R21>0.0028572001</R21>
+					<R22>-0.270504564</R22>
 				</CoordinateFrame>
 				<Ref name="CameraSubject">null</Ref>
 				<token name="CameraType">0</token>
 				<float name="FieldOfView">84.9999924</float>
 				<token name="FieldOfViewMode">0</token>
 				<CoordinateFrame name="Focus">
-					<X>817.497131</X>
-					<Y>4.69361734</Y>
-					<Z>462.754608</Z>
+					<X>-8.94427204</X>
+					<Y>5</Y>
+					<Z>502.88855</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -45952,6 +45952,270 @@ OjI=]]></BinaryString>
 			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 			<UniqueId name="UniqueId">273e4025b927ec2f0b06640600000388</UniqueId>
 		</Properties>
+		<Item class="MaterialVariant" referent="RBX16deeea6be8d4b5b9147e3a50a941050">
+			<Properties>
+				<token name="AlphaMode">3</token>
+				<token name="BaseMaterial">2305</token>
+				<Content name="ColorMapContent">
+					<uri>rbxassetid://123308726424418</uri>
+				</Content>
+				<PhysicalProperties name="CustomPhysicalProperties">
+					<CustomPhysics>false</CustomPhysics>
+				</PhysicalProperties>
+				<Content name="EmissiveMaskContent">
+					<null></null>
+				</Content>
+				<float name="EmissiveStrength">1</float>
+				<Color3 name="EmissiveTint">
+					<R>1</R>
+					<G>1</G>
+					<B>1</B>
+				</Color3>
+				<token name="MaterialPattern">0</token>
+				<Content name="MetalnessMapContent">
+					<null></null>
+				</Content>
+				<Content name="NormalMapContent">
+					<uri>rbxassetid://80116178062427</uri>
+				</Content>
+				<Content name="RoughnessMapContent">
+					<uri>rbxassetid://100550968974007</uri>
+				</Content>
+				<float name="StudsPerTile">6</float>
+				<Content name="TexturePackContent">
+					<uri>rbxassetid://72748038121379</uri>
+				</Content>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">l0_carpet</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">638458979c99e20b0b21cc53000009ba</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="MaterialVariant" referent="RBX2c2700bdf2874858bfd6c874e3573068">
+			<Properties>
+				<token name="AlphaMode">3</token>
+				<token name="BaseMaterial">2305</token>
+				<Content name="ColorMapContent">
+					<uri>rbxassetid://104397635060120</uri>
+				</Content>
+				<PhysicalProperties name="CustomPhysicalProperties">
+					<CustomPhysics>false</CustomPhysics>
+				</PhysicalProperties>
+				<Content name="EmissiveMaskContent">
+					<null></null>
+				</Content>
+				<float name="EmissiveStrength">1</float>
+				<Color3 name="EmissiveTint">
+					<R>1</R>
+					<G>1</G>
+					<B>1</B>
+				</Color3>
+				<token name="MaterialPattern">0</token>
+				<Content name="MetalnessMapContent">
+					<null></null>
+				</Content>
+				<Content name="NormalMapContent">
+					<uri>rbxassetid://80116178062427</uri>
+				</Content>
+				<Content name="RoughnessMapContent">
+					<uri>rbxassetid://109231726247265</uri>
+				</Content>
+				<float name="StudsPerTile">6</float>
+				<Content name="TexturePackContent">
+					<uri>rbxassetid://120768066574163</uri>
+				</Content>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">l0_carpet_wet</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">638458979c99e20b0b21cc53000009bb</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="MaterialVariant" referent="RBX975789c3e7bc4dcf9191a3beaebabe59">
+			<Properties>
+				<token name="AlphaMode">3</token>
+				<token name="BaseMaterial">272</token>
+				<Content name="ColorMapContent">
+					<uri>rbxassetid://74073265396396</uri>
+				</Content>
+				<PhysicalProperties name="CustomPhysicalProperties">
+					<CustomPhysics>false</CustomPhysics>
+				</PhysicalProperties>
+				<Content name="EmissiveMaskContent">
+					<null></null>
+				</Content>
+				<float name="EmissiveStrength">1</float>
+				<Color3 name="EmissiveTint">
+					<R>1</R>
+					<G>1</G>
+					<B>1</B>
+				</Color3>
+				<token name="MaterialPattern">0</token>
+				<Content name="MetalnessMapContent">
+					<null></null>
+				</Content>
+				<Content name="NormalMapContent">
+					<uri>rbxassetid://92646381170855</uri>
+				</Content>
+				<Content name="RoughnessMapContent">
+					<uri>rbxassetid://110924203498852</uri>
+				</Content>
+				<float name="StudsPerTile">8.56000042</float>
+				<Content name="TexturePackContent">
+					<uri>rbxassetid://139836695680107</uri>
+				</Content>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">l0_ceiling_tile</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">638458979c99e20b0b21cc53000009bc</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="MaterialVariant" referent="RBXcfc18112e9a84ebe826241f697b671c6">
+			<Properties>
+				<token name="AlphaMode">3</token>
+				<token name="BaseMaterial">816</token>
+				<Content name="ColorMapContent">
+					<uri>rbxassetid://93263291769730</uri>
+				</Content>
+				<PhysicalProperties name="CustomPhysicalProperties">
+					<CustomPhysics>false</CustomPhysics>
+				</PhysicalProperties>
+				<Content name="EmissiveMaskContent">
+					<null></null>
+				</Content>
+				<float name="EmissiveStrength">1</float>
+				<Color3 name="EmissiveTint">
+					<R>1</R>
+					<G>1</G>
+					<B>1</B>
+				</Color3>
+				<token name="MaterialPattern">0</token>
+				<Content name="MetalnessMapContent">
+					<null></null>
+				</Content>
+				<Content name="NormalMapContent">
+					<uri>rbxassetid://126974444659921</uri>
+				</Content>
+				<Content name="RoughnessMapContent">
+					<uri>rbxassetid://131467373311032</uri>
+				</Content>
+				<float name="StudsPerTile">8</float>
+				<Content name="TexturePackContent">
+					<uri>rbxassetid://114346637810698</uri>
+				</Content>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">l0_wallpaper_damaged</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">638458979c99e20b0b21cc53000009bd</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="MaterialVariant" referent="RBXbd08a200d0f94721a3d87e203075f4d4">
+			<Properties>
+				<token name="AlphaMode">3</token>
+				<token name="BaseMaterial">512</token>
+				<Content name="ColorMapContent">
+					<uri>rbxassetid://104870799394751</uri>
+				</Content>
+				<PhysicalProperties name="CustomPhysicalProperties">
+					<CustomPhysics>false</CustomPhysics>
+				</PhysicalProperties>
+				<Content name="EmissiveMaskContent">
+					<null></null>
+				</Content>
+				<float name="EmissiveStrength">1</float>
+				<Color3 name="EmissiveTint">
+					<R>1</R>
+					<G>1</G>
+					<B>1</B>
+				</Color3>
+				<token name="MaterialPattern">0</token>
+				<Content name="MetalnessMapContent">
+					<null></null>
+				</Content>
+				<Content name="NormalMapContent">
+					<uri>rbxassetid://88993225526587</uri>
+				</Content>
+				<Content name="RoughnessMapContent">
+					<uri>rbxassetid://86868223484231</uri>
+				</Content>
+				<float name="StudsPerTile">4</float>
+				<Content name="TexturePackContent">
+					<uri>rbxassetid://103312565033567</uri>
+				</Content>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">l0_trim_wood</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">638458979c99e20b0b21cc53000009be</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="MaterialVariant" referent="RBXe5b3da5e77074224820a506f8f4b153c">
+			<Properties>
+				<token name="AlphaMode">3</token>
+				<token name="BaseMaterial">816</token>
+				<Content name="ColorMapContent">
+					<uri>rbxassetid://124781217666983</uri>
+				</Content>
+				<PhysicalProperties name="CustomPhysicalProperties">
+					<CustomPhysics>false</CustomPhysics>
+				</PhysicalProperties>
+				<Content name="EmissiveMaskContent">
+					<null></null>
+				</Content>
+				<float name="EmissiveStrength">1</float>
+				<Color3 name="EmissiveTint">
+					<R>1</R>
+					<G>1</G>
+					<B>1</B>
+				</Color3>
+				<token name="MaterialPattern">0</token>
+				<Content name="MetalnessMapContent">
+					<uri>rbxassetid://131037695325053</uri>
+				</Content>
+				<Content name="NormalMapContent">
+					<uri>rbxassetid://71362058285288</uri>
+				</Content>
+				<Content name="RoughnessMapContent">
+					<uri>rbxassetid://118476272924223</uri>
+				</Content>
+				<float name="StudsPerTile">10</float>
+				<Content name="TexturePackContent">
+					<uri>rbxassetid://111927892096707</uri>
+				</Content>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">l0_wallpaper</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">638458979c99e20b0b21cc53000009b6</UniqueId>
+			</Properties>
+		</Item>
 	</Item>
 	<Item class="TextChatService" referent="RBX1826705e51954be9b5af10289ce57b2d">
 		<Properties>
@@ -46316,6 +46580,7 @@ print(string.format("[noclip] client ok - %s", player.Name))
 	<Item class="StarterGui" referent="RBX49389c24b9b84ab2b2db3f79d3e591f5">
 		<Properties>
 			<token name="ClipsDescendantsSupportsRotation">0</token>
+			<token name="InteractionMode">0</token>
 			<bool name="ResetPlayerGuiOnSpawn">true</bool>
 			<token name="RtlTextSupport">0</token>
 			<token name="ScreenOrientation">2</token>
@@ -54545,6 +54810,7 @@ return Build
 						<Ref name="PrimaryPart">null</Ref>
 						<float name="ScaleFactor">1</float>
 						<SharedString name="SlimHash">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<SharedString name="SlimNormalizationData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 						<OptionalCoordinateFrame name="WorldPivotData">
 							<CFrame>
 								<X>0</X>
@@ -56179,6 +56445,7 @@ bGF0ZTptYW5pbGFfcm9vbQ==]]></BinaryString>
 						<Ref name="PrimaryPart">null</Ref>
 						<float name="ScaleFactor">1</float>
 						<SharedString name="SlimHash">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<SharedString name="SlimNormalizationData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 						<OptionalCoordinateFrame name="WorldPivotData">
 							<CFrame>
 								<X>0</X>
@@ -57791,6 +58058,7 @@ ZTpzdGFpcndlbGxfbWV6emFuaW5l]]></BinaryString>
 						<Ref name="PrimaryPart">null</Ref>
 						<float name="ScaleFactor">1</float>
 						<SharedString name="SlimHash">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<SharedString name="SlimNormalizationData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 						<OptionalCoordinateFrame name="WorldPivotData">
 							<CFrame>
 								<X>0</X>
