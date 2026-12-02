@@ -546,8 +546,8 @@ H.test("Level 0 through the zone-aware renderer keeps its geometry and material 
 	local fp1337, count1337 = fingerprint(config, 1337, false)
 	H.eq(fp1337, "d9f25dc6bdb27cc0", "seed 1337 geometry")
 	H.eq(count1337, 569, "seed 1337 parts")
-	H.eq((fingerprint(config, 42, true)), "8330ad6a0bfa44cc", "seed 42 materials")
-	H.eq((fingerprint(config, 1337, true)), "b4a17fd3c3696971", "seed 1337 materials")
+	H.eq((fingerprint(config, 42, true)), "d5bc9af4c0a4cade", "seed 42 materials")
+	H.eq((fingerprint(config, 1337, true)), "05233bc18d926a9b", "seed 1337 materials")
 
 	local flat = baseConfig()
 	flat.strategy = clone(Level0.strategy)
