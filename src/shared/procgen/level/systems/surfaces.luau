@@ -499,7 +499,7 @@ function surfaces.pickSlot(level: any, slot: string, seed: number, key: any): st
 	if type(variants) ~= "table" then
 		return slot
 	end
-	for index, variant in ipairs(variants) do
+	for _, variant in ipairs(variants) do
 		if type(variant) == "table" and variant.replaces == slot then
 			local draw = Rand.hash01(seed, "style", "variant:" .. tostring(variant.slot), key)
 			if draw < (variant.weight :: number) then
