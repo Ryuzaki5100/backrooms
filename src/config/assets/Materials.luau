@@ -11,6 +11,7 @@ return {
 				0.482,
 				0.353,
 			},
+			["variant"] = "l0_carpet",
 		},
 		["l0.carpet_stained"] = {
 			["base"] = "Carpet",
@@ -19,6 +20,7 @@ return {
 				0.369,
 				0.259,
 			},
+			["variant"] = "l0_carpet_wet",
 		},
 		["l0.ceiling"] = {
 			["base"] = "SmoothPlastic",
@@ -27,6 +29,7 @@ return {
 				0.78,
 				0.706,
 			},
+			["variant"] = "l0_ceiling_tile",
 		},
 		["l0.ceiling_damaged"] = {
 			["base"] = "SmoothPlastic",
@@ -35,6 +38,7 @@ return {
 				0.702,
 				0.635,
 			},
+			["variant"] = "l0_ceiling_tile",
 		},
 		["l0.wall"] = {
 			["base"] = "Concrete",
@@ -43,6 +47,7 @@ return {
 				0.792,
 				0.651,
 			},
+			["variant"] = "l0_wallpaper",
 		},
 		["l0.wall_damaged"] = {
 			["base"] = "Concrete",
@@ -51,6 +56,7 @@ return {
 				0.713,
 				0.586,
 			},
+			["variant"] = "l0_wallpaper_damaged",
 		},
 	},
 	["schema"] = 1,
