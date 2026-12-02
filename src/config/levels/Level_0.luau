@@ -261,6 +261,8 @@ return {
 			["parts"] = 6000,
 		},
 		["invariants"] = {
+			"wall.straight",
+			"floor.carpet",
 			"ceiling.plain",
 		},
 		["kit"] = {

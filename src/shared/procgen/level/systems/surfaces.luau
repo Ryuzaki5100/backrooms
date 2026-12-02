@@ -528,6 +528,47 @@ function surfaces.resolveSlot(
 	return if def ~= nil then toRecord(def) else nil
 end
 
+-- The variant record drawn for `role` on a part keyed `key` (ADR 0039 D102), or
+-- nil when the role's slot keeps its base record (no variant replaces it, or the
+-- draw missed). Callers use the base `resolve` record in that case, so a level
+-- without variants renders exactly as before. `key` must be stable per part.
+function surfaces.variantFor(
+	level: any,
+	role: string,
+	zoneId: string?,
+	seed: number,
+	key: any,
+	library: Library?
+): Record?
+	local style = styleOf(level)
+	local section = style.surfaces
+	local kit = kitOf(level)
+	if type(section) ~= "table" or kit == nil or type(style.variants) ~= "table" then
+		return nil
+	end
+	local default: any = if type(section.default) == "table" then section.default else {}
+	local zone: any = if zoneId ~= nil and type(section[zoneId]) == "table"
+		then section[zoneId]
+		else nil
+	local current: string? = role
+	local slot: string? = nil
+	while current ~= nil do
+		slot = if zone ~= nil and zone[current] ~= nil then zone[current] else default[current]
+		if slot ~= nil then
+			break
+		end
+		current = surfaces.FALLBACK[current]
+	end
+	if type(slot) ~= "string" or kit[slot] == nil then
+		return nil
+	end
+	local picked = surfaces.pickSlot(level, slot, seed, key)
+	if picked == slot then
+		return nil
+	end
+	return surfaces.resolveSlot(level, slot, seed, key, library)
+end
+
 surfaces.id = "surfaces"
 surfaces.owns = { "style.surfaces" }
 surfaces.phase = "render"

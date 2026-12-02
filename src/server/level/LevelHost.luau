@@ -157,6 +157,9 @@ function LevelHost.start(levelId: string): Host
 			end
 			return records
 		end,
+		variantFor = function(zoneId: string?, role: string, key: string): any
+			return Surfaces.variantFor(config, role, zoneId, seed, key)
+		end,
 		enclosure = render.enclosure,
 		worldChunks = size.chunks,
 	}

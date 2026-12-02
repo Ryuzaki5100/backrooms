@@ -5,51 +5,51 @@
 return {
 	["materials"] = {
 		["l0.carpet"] = {
-			["base"] = "Fabric",
+			["base"] = "Carpet",
 			["color"] = {
-				0.33,
-				0.3,
-				0.24,
+				0.549,
+				0.482,
+				0.353,
 			},
 		},
 		["l0.carpet_stained"] = {
-			["base"] = "Fabric",
+			["base"] = "Carpet",
 			["color"] = {
-				0.28,
-				0.24,
-				0.19,
+				0.431,
+				0.369,
+				0.259,
 			},
 		},
 		["l0.ceiling"] = {
 			["base"] = "SmoothPlastic",
 			["color"] = {
+				0.788,
 				0.78,
-				0.77,
-				0.7,
+				0.706,
 			},
 		},
 		["l0.ceiling_damaged"] = {
 			["base"] = "SmoothPlastic",
 			["color"] = {
-				0.7,
-				0.68,
-				0.6,
+				0.709,
+				0.702,
+				0.635,
 			},
 		},
 		["l0.wall"] = {
 			["base"] = "Concrete",
 			["color"] = {
-				0.52,
-				0.5,
-				0.44,
+				0.812,
+				0.792,
+				0.651,
 			},
 		},
 		["l0.wall_damaged"] = {
 			["base"] = "Concrete",
 			["color"] = {
-				0.46,
-				0.44,
-				0.38,
+				0.731,
+				0.713,
+				0.586,
 			},
 		},
 	},

@@ -51,6 +51,15 @@ local function fixtureConfig(): any
 	config.zones = clone(fixture.zones)
 	config.style = clone(config.style)
 	config.style.surfaces = clone(config.style.surfaces)
+	-- Zone b overrides wall and floor, which Level 0 locks as invariant slots (D101).
+	-- The fixture gets its own non-invariant slots for those two roles so the
+	-- invariant rule stays strict.
+	config.style.kit = clone(config.style.kit)
+	config.style.kit["fixture.wall"] = "l0.wall"
+	config.style.kit["fixture.floor"] = "l0.carpet"
+	config.style.surfaces.default = clone(config.style.surfaces.default)
+	config.style.surfaces.default.wall = "fixture.wall"
+	config.style.surfaces.default.floor = "fixture.floor"
 	for zoneId, mapping in pairs(fixture.surfaces) do
 		config.style.surfaces[zoneId] = clone(mapping)
 	end
@@ -537,8 +546,8 @@ H.test("Level 0 through the zone-aware renderer keeps its geometry and material 
 	local fp1337, count1337 = fingerprint(config, 1337, false)
 	H.eq(fp1337, "d9f25dc6bdb27cc0", "seed 1337 geometry")
 	H.eq(count1337, 569, "seed 1337 parts")
-	H.eq((fingerprint(config, 42, true)), "466d817d5972ed73", "seed 42 materials")
-	H.eq((fingerprint(config, 1337, true)), "9dc6483e2e5781c0", "seed 1337 materials")
+	H.eq((fingerprint(config, 42, true)), "8330ad6a0bfa44cc", "seed 42 materials")
+	H.eq((fingerprint(config, 1337, true)), "b4a17fd3c3696971", "seed 1337 materials")
 
 	local flat = baseConfig()
 	flat.strategy = clone(Level0.strategy)

@@ -195,6 +195,8 @@
       "ceiling.damaged": "l0.ceiling_damaged"
     },
     "invariants": [
+      "wall.straight",
+      "floor.carpet",
       "ceiling.plain"
     ],
     "variants": [
