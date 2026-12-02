@@ -153,9 +153,31 @@ return {
 	["id"] = "level-0",
 	["lighting"] = {
 		["ambient"] = "#3a3620",
-		["bloom"] = 0.2,
+		["atmosphere"] = {
+			["color"] = "#d8cf8a",
+			["decay"] = "#7a7236",
+			["density"] = 0.25,
+			["glare"] = 0,
+			["haze"] = 1.2,
+			["offset"] = 0,
+		},
+		["bloom"] = 0.25,
+		["brightness"] = 1.2,
 		["clockTime"] = 13,
+		["colorCorrection"] = {
+			["brightness"] = 0,
+			["contrast"] = 0.08,
+			["saturation"] = -0.12,
+			["tintColor"] = "#fff4c8",
+		},
+		["environmentDiffuseScale"] = 0.2,
+		["environmentSpecularScale"] = 0.1,
+		["exposure"] = 0.15,
+		["fogColor"] = "#3a3620",
 		["fogEnd"] = 80,
+		["fogStart"] = 20,
+		["globalShadows"] = true,
+		["outdoorAmbient"] = "#3a3620",
 	},
 	["props"] = {
 		{

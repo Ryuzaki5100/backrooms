@@ -247,9 +247,31 @@
   "entities": [],
   "lighting": {
     "clockTime": 13,
+    "brightness": 1.2,
+    "ambient": "#3a3620",
+    "outdoorAmbient": "#3a3620",
+    "fogStart": 20,
     "fogEnd": 80,
-    "bloom": 0.2,
-    "ambient": "#3a3620"
+    "fogColor": "#3a3620",
+    "exposure": 0.15,
+    "globalShadows": true,
+    "environmentDiffuseScale": 0.2,
+    "environmentSpecularScale": 0.1,
+    "bloom": 0.25,
+    "atmosphere": {
+      "density": 0.25,
+      "offset": 0,
+      "color": "#d8cf8a",
+      "decay": "#7a7236",
+      "glare": 0,
+      "haze": 1.2
+    },
+    "colorCorrection": {
+      "brightness": 0.0,
+      "contrast": 0.08,
+      "saturation": -0.12,
+      "tintColor": "#fff4c8"
+    }
   },
   "zones": {
     "scaleBlocks": 3,
