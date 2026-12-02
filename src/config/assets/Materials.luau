@@ -12,6 +12,14 @@ return {
 				0.24,
 			},
 		},
+		["l0.carpet_stained"] = {
+			["base"] = "Fabric",
+			["color"] = {
+				0.28,
+				0.24,
+				0.19,
+			},
+		},
 		["l0.ceiling"] = {
 			["base"] = "SmoothPlastic",
 			["color"] = {
@@ -20,12 +28,28 @@ return {
 				0.7,
 			},
 		},
+		["l0.ceiling_damaged"] = {
+			["base"] = "SmoothPlastic",
+			["color"] = {
+				0.7,
+				0.68,
+				0.6,
+			},
+		},
 		["l0.wall"] = {
 			["base"] = "Concrete",
 			["color"] = {
 				0.52,
 				0.5,
 				0.44,
+			},
+		},
+		["l0.wall_damaged"] = {
+			["base"] = "Concrete",
+			["color"] = {
+				0.46,
+				0.44,
+				0.38,
 			},
 		},
 	},
