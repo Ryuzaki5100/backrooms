@@ -117,9 +117,9 @@ H.test("Level 0 resolves with no problems and maps every role", function()
 		H.ok(records[role] ~= nil, "role " .. role)
 	end
 	H.eq(records.wall.material, "Concrete")
-	H.eq(records.floor.material, "Fabric")
+	H.eq(records.floor.material, "Carpet")
 	H.eq(records.ceiling.material, "SmoothPlastic")
-	H.eq(records.ramp.material, "Fabric")
+	H.eq(records.ramp.material, "Carpet")
 	H.eq(records.templateCap.material, "SmoothPlastic")
 end)
 
@@ -133,15 +133,15 @@ H.test("unmapped roles fall back, and zones override per region", function()
 		},
 	}
 	local base = Surfaces.resolve(level)
-	H.eq(base.ramp.material, "Fabric", "ramp -> floor")
-	H.eq(base.step.material, "Fabric", "step -> floor")
+	H.eq(base.ramp.material, "Carpet", "ramp -> floor")
+	H.eq(base.step.material, "Carpet", "step -> floor")
 	H.eq(base.column.material, "Concrete", "column -> wall")
 	H.eq(base.soffit.material, "Concrete", "soffit -> wall")
 	H.eq(base.hangWall.material, "Concrete", "hangWall -> wall")
 	H.eq(base.perimeter.material, "Concrete", "perimeter -> wall")
 	H.eq(base.mass.material, "Concrete", "mass -> wall")
 	H.eq(base.templateCap.material, "SmoothPlastic", "templateCap -> ceiling")
-	H.eq(base.templateBase.material, "Fabric", "templateBase -> floor")
+	H.eq(base.templateBase.material, "Carpet", "templateBase -> floor")
 
 	local pool = Surfaces.resolve(level, "pool")
 	H.eq(pool.floor.material, "SmoothPlastic", "zone floor")
@@ -166,14 +166,20 @@ end
 local function materialFingerprint(
 	seed: number,
 	surfaces: any?,
-	infinite: boolean?
+	infinite: boolean?,
+	variantSeed: number?
 ): (string, number)
 	local make = OpenAdditive.world(pinConfig(infinite), seed)
 	local lines = {}
 	for cz = 0, 2 do
 		for cx = 0, 2 do
 			local layout = OpenAdditive.layout(make, cx, cz)
-			local options = { style = { budget = 9000 }, surfaces = surfaces }
+			local options: any = { style = { budget = 9000 }, surfaces = surfaces }
+			if variantSeed ~= nil then
+				options.variantFor = function(zoneId: string?, role: string, key: string): any
+					return Surfaces.variantFor(Level0, role, zoneId, variantSeed, key)
+				end
+			end
 			for _, part in ipairs(ChunkRenderer.describe(layout, options)) do
 				lines[#lines + 1] = table.concat({
 					part.kind,
@@ -194,12 +200,14 @@ local function materialFingerprint(
 	return Hash.of(table.concat(lines, "\n")), #lines
 end
 
-H.test("Level 0 surfaces render the same materials and colours as the defaults", function()
+-- Level 0's kit now differs from the renderer defaults on purpose (task 0059):
+-- carpet base Fabric -> Carpet and the art-bible palette tints. Geometry is the same.
+H.test("Level 0 surfaces keep the defaults' part count and change only materials", function()
 	local resolved = Surfaces.resolve(Level0)
 	for _, seed in ipairs({ 42, 1337 }) do
 		local withLibrary, libraryCount = materialFingerprint(seed, resolved)
 		local withDefaults, defaultCount = materialFingerprint(seed, nil)
-		H.eq(withLibrary, withDefaults, `seed {seed} material fingerprint`)
+		H.ok(withLibrary ~= withDefaults, `seed {seed} palette differs from defaults`)
 		H.eq(libraryCount, defaultCount, `seed {seed} part count`)
 	end
 end)
@@ -257,5 +265,99 @@ H.test("every spec carries its surface role, and a role override reaches only th
 	end
 	for _, role in ipairs({ "floor", "ceiling", "wall", "perimeter", "templateCap" }) do
 		H.ok((seen[role] or 0) > 0, "emitted role " .. role)
+	end
+end)
+
+-- Kit variants in built parts (ADR 0039 D102, task 0059) ---------------------------
+
+local function recordOf(slot: string): any
+	return Materials.materials[(Level0.style.kit :: any)[slot]]
+end
+
+local function sameColor(color: { number }, def: any): boolean
+	return math.abs(color[1] - def.color[1]) < 1e-9
+		and math.abs(color[2] - def.color[2]) < 1e-9
+		and math.abs(color[3] - def.color[3]) < 1e-9
+end
+
+H.test("Level 0 variant shares in built parts track the configured weights", function()
+	local resolved = Surfaces.resolve(Level0)
+	local variantOf = {
+		floor = recordOf("floor.carpet_stained"),
+		wall = recordOf("wall.damaged"),
+		ceiling = recordOf("ceiling.damaged"),
+	}
+	local weight = { floor = 0.25, wall = 0.1, ceiling = 0.1 }
+	local total: { [string]: number } = { floor = 0, wall = 0, ceiling = 0 }
+	local hits: { [string]: number } = { floor = 0, wall = 0, ceiling = 0 }
+	for seed = 1, 10 do
+		local make = OpenAdditive.world(pinConfig(true), seed)
+		for cz = 0, 2 do
+			for cx = 0, 2 do
+				local options = {
+					style = { budget = 9000 },
+					surfaces = resolved,
+					variantFor = function(zoneId: string?, role: string, key: string): any
+						return Surfaces.variantFor(Level0, role, zoneId, seed, key)
+					end,
+				}
+				local layout = OpenAdditive.layout(make, cx, cz)
+				for _, part in ipairs(ChunkRenderer.describe(layout, options)) do
+					local role = part.surface
+					if total[role] ~= nil then
+						total[role] += 1
+						if sameColor(part.color, variantOf[role]) then
+							hits[role] += 1
+						end
+					end
+				end
+			end
+		end
+	end
+	for role, expected in pairs(weight) do
+		H.ok(total[role] > 100, `{role}: enough parts ({total[role]})`)
+		local share = hits[role] / total[role]
+		H.ok(
+			math.abs(share - expected) <= 0.05,
+			`{role} variant share {share} not within 0.05 of {expected}`
+		)
+	end
+end)
+
+H.test("variant draws are deterministic per seed and differ across seeds", function()
+	local resolved = Surfaces.resolve(Level0)
+	local a, countA = materialFingerprint(42, resolved, true, 42)
+	local b, countB = materialFingerprint(42, resolved, true, 42)
+	local other = materialFingerprint(42, resolved, true, 43)
+	H.eq(a, b)
+	H.eq(countA, countB)
+	H.ok(a ~= other, "another seed draws other variants")
+	H.ok(a ~= (materialFingerprint(42, resolved, true)), "variants change the output")
+end)
+
+H.test("variant keys are world cells, so a border cell draws the same from either chunk", function()
+	local resolved = Surfaces.resolve(Level0)
+	local make = OpenAdditive.world(pinConfig(true), 42)
+	local n = OpenAdditive.layout(make, 0, 0).n
+	local choice: { [string]: string } = {}
+	for _, cx in ipairs({ 0, 1 }) do
+		local seen: { [string]: boolean } = {}
+		local options = {
+			style = { budget = 9000 },
+			surfaces = resolved,
+			variantFor = function(zoneId: string?, role: string, key: string): any
+				local record = Surfaces.variantFor(Level0, role, zoneId, 42, key)
+				local text = if record == nil then "base" else record.material .. record.color[1]
+				-- The same key must always draw the same variant.
+				H.eq(choice[key] or text, text, key)
+				choice[key] = text
+				seen[key] = true
+				local x = tonumber(string.split(key, ":")[2]) :: number
+				H.ok(x >= cx * n and x < (cx + 1) * n, `key {key} lies in chunk {cx}`)
+				return record
+			end,
+		}
+		ChunkRenderer.describe(OpenAdditive.layout(make, cx, 0), options)
+		H.ok(next(seen) ~= nil, "keys drawn")
 	end
 end)

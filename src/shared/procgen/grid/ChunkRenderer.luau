@@ -229,13 +229,27 @@ local function zoneKey(style: any, i: number, j: number): string?
 	return zoned.at(i, j)
 end
 
--- The surface record for `role` on the zone of cell (i, j).
-local function surf(style: any, role: string, i: number, j: number): any
+-- The surface record for `role` on the zone of cell (i, j). With a variant
+-- picker (`options.variantFor`, ADR 0039 D102) the record may be a kit variant,
+-- drawn per part from a key that is the role, the part's start cell in world
+-- cells and its call site, so it is identical on rebuild and independent of
+-- chunk-local indices.
+local function surf(style: any, role: string, i: number, j: number, site: number?): any
 	local zoned = style.zoned
-	if zoned == nil then
-		return style.surfaces[role]
+	local base = if zoned == nil then style.surfaces[role] else zoned.surfaces(zoned.at(i, j))[role]
+	local pick = style.variantFor
+	if pick == nil or site == nil or site > 13 then
+		return base
 	end
-	return zoned.surfaces(zoned.at(i, j))[role]
+	local zone = if zoned == nil then nil else zoned.at(i, j)
+	local key = `{role}:{style.cellX0 + i - 1}:{style.cellZ0 + j - 1}:{site}`
+	local variant = pick(zone, role, key)
+	if variant == nil then
+		return base
+	end
+	local record = table.clone(variant)
+	record.surface = role
+	return record
 end
 
 local function add(
@@ -391,7 +405,7 @@ local function floors(
 				originX + (i - 1) * cell + width / 2,
 				(level + base) / 2,
 				originZ + (j - 1) * cell + depth / 2,
-			}, surf(style, "floor", i, j))
+			}, surf(style, "floor", i, j, 1))
 		end
 	end
 end
@@ -465,7 +479,7 @@ local function ceilings(
 				originX + (i - 1) * cell + width / 2,
 				(level + top) / 2,
 				originZ + (j - 1) * cell + depth / 2,
-			}, surf(style, "ceiling", i, j))
+			}, surf(style, "ceiling", i, j, 2))
 		end
 	end
 end
@@ -508,7 +522,7 @@ local function solids(
 				originX + (start - 1) * cell + length / 2,
 				level + height / 2,
 				originZ + (j - 0.5) * cell,
-			}, surf(style, "mass", start, j))
+			}, surf(style, "mass", start, j, 3))
 			i += 1
 		end
 	end
@@ -583,7 +597,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				originX + i * cell,
 				bottom + (top - bottom) / 2,
 				originZ + (start - 1) * cell + length / 2,
-			}, surf(style, "wall", i, start))
+			}, surf(style, "wall", i, start, 4))
 			j += 1
 		end
 	end
@@ -624,7 +638,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				originX + (start - 1) * cell + length / 2,
 				bottom + (top - bottom) / 2,
 				originZ + j * cell,
-			}, surf(style, "wall", start, j))
+			}, surf(style, "wall", start, j, 5))
 			i += 1
 		end
 	end
@@ -708,7 +722,7 @@ local function soffits(
 				originX + i * cell,
 				low + (high - low) / 2,
 				originZ + (start - 1) * cell + length / 2,
-			}, surf(style, "soffit", i, start))
+			}, surf(style, "soffit", i, start, 6))
 			j += 1
 		end
 	end
@@ -757,7 +771,7 @@ local function soffits(
 				originX + (start - 1) * cell + length / 2,
 				low + (high - low) / 2,
 				originZ + j * cell,
-			}, surf(style, "soffit", start, j))
+			}, surf(style, "soffit", start, j, 7))
 			i += 1
 		end
 	end
@@ -786,7 +800,7 @@ local function columns(
 					originX + (i - 0.5) * cell,
 					level + height / 2,
 					originZ + (j - 0.5) * cell,
-				}, surf(style, "column", i, j))
+				}, surf(style, "column", i, j, 8))
 			end
 		end
 	end
@@ -844,7 +858,7 @@ local function hangWalls(
 				originX + i * cell,
 				hangBottom + (top - hangBottom) / 2,
 				originZ + (start - 1) * cell + length / 2,
-			}, surf(style, "hangWall", i, start))
+			}, surf(style, "hangWall", i, start, 9))
 			j += 1
 		end
 	end
@@ -890,7 +904,7 @@ local function hangWalls(
 				originX + (start - 1) * cell + length / 2,
 				hangBottom + (top - hangBottom) / 2,
 				originZ + j * cell,
-			}, surf(style, "hangWall", start, j))
+			}, surf(style, "hangWall", start, j, 10))
 			i += 1
 		end
 	end
@@ -913,7 +927,7 @@ local function ramps(parts: { Part }, layout: any, originX: number, originZ: num
 					originX + (i - 0.5) * cell,
 					(high + low) / 2,
 					originZ + (j - 0.5) * cell,
-				}, surf(style, "ramp", i, j), { yaw = yaw, wedge = true })
+				}, surf(style, "ramp", i, j, 11), { yaw = yaw, wedge = true })
 			end
 		end
 	end
@@ -947,7 +961,7 @@ local function steps(parts: { Part }, layout: any, originX: number, originZ: num
 						ownerOf(layout),
 						{ STEP_DEPTH, high - low, cell },
 						{ x, low + (high - low) / 2, originZ + (j - 0.5) * cell },
-						surf(style, "step", i, j)
+						surf(style, "step", i, j, 12)
 					)
 				end
 			end
@@ -973,7 +987,7 @@ local function steps(parts: { Part }, layout: any, originX: number, originZ: num
 						ownerOf(layout),
 						{ cell, high - low, STEP_DEPTH },
 						{ originX + (i - 0.5) * cell, low + (high - low) / 2, z },
-						surf(style, "step", i, j)
+						surf(style, "step", i, j, 13)
 					)
 				end
 			end
@@ -1025,7 +1039,7 @@ local function perimeter(
 		for _, run in ipairs(runs(cellAt)) do
 			local length = (run[2] - run[1] + 1) * cell
 			local ci, cj = cellAt(run[1])
-			local role = surf(style, "perimeter", ci, cj)
+			local role = surf(style, "perimeter", ci, cj, 14)
 			if vertical then
 				add(
 					parts,
@@ -1086,7 +1100,7 @@ local function details(
 			"detail:" .. detail.id,
 			{ 2, 0.2, 2 },
 			{ originX + detail.x, detail.y or (level - 0.3), originZ + detail.z },
-			surf(style, "ceiling", detail.cellX, detail.cellZ),
+			surf(style, "ceiling", detail.cellX, detail.cellZ, 15),
 			{ canCollide = false }
 		)
 	end
@@ -1115,7 +1129,7 @@ local function templateCaps(
 			originX + (template.cellX - 1) * cell + width / 2,
 			(bottom + top) / 2,
 			originZ + (template.cellZ - 1) * cell + depth / 2,
-		}, surf(style, "templateCap", template.cellX, template.cellZ))
+		}, surf(style, "templateCap", template.cellX, template.cellZ, 16))
 	end
 end
 
@@ -1144,7 +1158,7 @@ local function templateBases(
 				originX + (template.cellX - 1) * cell + width / 2,
 				(top + base) / 2,
 				originZ + (template.cellZ - 1) * cell + depth / 2,
-			}, surf(style, "templateBase", template.cellX, template.cellZ))
+			}, surf(style, "templateBase", template.cellX, template.cellZ, 17))
 		end
 	end
 end
@@ -1179,7 +1193,7 @@ local function templateModels(
 				level,
 				originZ + (template.cellZ - 1) * cell,
 			},
-			surf(style, "ceiling", template.cellX, template.cellZ),
+			surf(style, "ceiling", template.cellX, template.cellZ, 18),
 			{ template = template.modelId }
 		)
 	end
@@ -1205,7 +1219,7 @@ local function templateMarkers(
 			"template:" .. template.ref,
 			{ template.w * cell, 0.2, template.d * cell },
 			{ originX + template.x, level + 0.1, originZ + template.z },
-			surf(style, "ceiling", template.cellX, template.cellZ),
+			surf(style, "ceiling", template.cellX, template.cellZ, 19),
 			{ canCollide = false, tag = "qa" }
 		)
 	end
@@ -1214,6 +1228,9 @@ end
 function ChunkRenderer.describe(layout: any, options: any?): { Part }
 	local style = styleOf(options and options.style, options and options.surfaces)
 	style.zoned = zonedOf(layout, options)
+	style.variantFor = if options ~= nil then options.variantFor else nil
+	style.cellX0 = layout.cx * layout.n
+	style.cellZ0 = layout.cz * layout.n
 	local parts: { Part } = {}
 	local originX, originZ = LayoutModule.origin(layout)
 	local debug = options ~= nil and options.debug == true
