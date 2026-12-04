@@ -41,6 +41,8 @@ export type Module = { id: string, assetId: string, dims: { number } }
 local templates: { [string]: MeshPart } = {}
 local loaded: { [string]: Module } = {}
 local warned: { [string]: boolean } = {}
+-- Set once `load` returns: a load that finishes after the timeout is discarded.
+local frozen = false
 
 local function warnOnce(key: string, message: string): ()
 	if not warned[key] then
@@ -102,7 +104,6 @@ local function extract(model: Instance, entry: Module): MeshPart?
 	end
 	template.TextureID = ""
 	template.Anchored = true
-	template.CollisionFidelity = Enum.CollisionFidelity.Box
 	-- A MeshPart's CFrame is the centre of its bounding box.
 	template.PivotOffset = CFrame.new(0, -template.Size.Y / 2, 0)
 	template.Name = entry.id
@@ -146,16 +147,29 @@ function KitAssets.load(level: any, timeout: number?): number
 				)
 			else
 				local model = result :: Instance
-				local template = extract(model, entry)
-				model:Destroy()
-				if template == nil then
+				local extracted, template = pcall(extract, model, entry)
+				pcall(function()
+					model:Destroy()
+				end)
+				if not extracted then
+					warnOnce(
+						moduleId .. ":extract",
+						`{moduleId} extract failed: {tostring(template)}`
+					)
+				elseif template == nil then
 					warnOnce(
 						moduleId .. ":empty",
 						`{moduleId} ({entry.assetId}) has no usable MeshPart`
 					)
+				elseif frozen then
+					(template :: Instance):Destroy()
+					warnOnce(
+						moduleId .. ":late",
+						`{moduleId} finished after the timeout: discarded`
+					)
 				else
-					template.Parent = folder
-					templates[entry.assetId] = template
+					(template :: MeshPart).Parent = folder
+					templates[entry.assetId] = template :: MeshPart
 					loaded[moduleId] = entry
 				end
 			end
@@ -174,6 +188,7 @@ function KitAssets.load(level: any, timeout: number?): number
 		)
 	end
 
+	frozen = true
 	local count = 0
 	for _ in pairs(loaded) do
 		count += 1
