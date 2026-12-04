@@ -67,6 +67,12 @@ export type Layout = {
 	-- never on the chunk border, so no seam has to agree on one.
 	doorE: { boolean },
 	doorS: { boolean },
+	-- An arch in a sealed face (task 0094): see-through (a half wall plus posts)
+	-- but NOT walkable. The face stays `sealed` and is never a door, so the walk
+	-- graph, closure and metrics need no change: it is a wall to all of them and
+	-- only the renderer reads these. Owned faces only, never on the chunk border.
+	archE: { boolean },
+	archS: { boolean },
 	-- Heights and floor levels across the east and south borders, for wall spans.
 	outHeightE: { number },
 	outHeightS: { number },
@@ -100,6 +106,8 @@ function Layout.new(cx: number, cz: number, n: number, cell: number): Layout
 		sealedS = {},
 		doorE = {},
 		doorS = {},
+		archE = {},
+		archS = {},
 		outHeightE = {},
 		outHeightS = {},
 		outFloorE = {},
@@ -119,6 +127,8 @@ function Layout.new(cx: number, cz: number, n: number, cell: number): Layout
 		layout.sealedS[index] = false
 		layout.doorE[index] = false
 		layout.doorS[index] = false
+		layout.archE[index] = false
+		layout.archS[index] = false
 		layout.templateCell[index] = false
 	end
 	for j = 1, n do

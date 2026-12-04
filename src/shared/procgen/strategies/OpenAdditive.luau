@@ -1059,6 +1059,128 @@ local function applyDoors(make: any, layout: any): number
 	return count
 end
 
+-- Arches (task 0094). An arch zone (`zones.types[].overrides.arch.share`) turns a
+-- share of its eligible interior wall faces into arch faces: see-through (a half
+-- wall plus posts) and NOT walkable. The face stays `sealed` and is never a door,
+-- so `WalkGraph`, `connect` and `Metrics` read it as the wall it is; only the
+-- renderer builds it differently. It is seam-pure the way `applyDoors` is: a hash
+-- of the face's canonical wall line and the owning cell, no RNG draw, and a face
+-- on the chunk border is skipped (its far cell is the neighbour's). It runs after
+-- `applyDoors` and never takes a doorway, so a level with arches reads the same
+-- doorways as one without. A level with no arch zone returns before it touches
+-- anything.
+--
+-- Eligible: a wall between two walkable cells of one flat level and one ceiling
+-- height (no mass, template, ramp, hanging wall, door), so there is no soffit to
+-- build above it. Pillars and `near_wall` details are kept out of its mouth.
+local function archShares(make: any): { [string]: number }
+	local cached = make.archShares
+	if cached ~= nil then
+		return cached
+	end
+	local shares: { [string]: number } = {}
+	for _, id in ipairs(Zones.ids(make.config)) do
+		local share = Zones.archShare(make.config, id)
+		if share > 0 then
+			shares[id] = share
+		end
+	end
+	make.archShares = shares
+	return shares
+end
+
+local function applyArches(make: any, layout: any): number
+	local shares = archShares(make)
+	if next(shares) == nil then
+		return 0
+	end
+	local n = layout.n
+	local originX, originZ = layout.cx * n, layout.cz * n
+	local seed = make.seed
+	local count = 0
+	local mouths: { number } = {}
+
+	local function eligible(a: number, b: number): boolean
+		return not layout.solid[a]
+			and not layout.solid[b]
+			and not layout.templateCell[a]
+			and not layout.templateCell[b]
+			and layout.ramp[a] == nil
+			and layout.ramp[b] == nil
+			and layout.floorY[a] == layout.floorY[b]
+			and layout.height[a] == layout.height[b]
+	end
+
+	for j = 1, n do
+		for i = 1, n do
+			local index = Layout.index(n, i, j)
+			local gx = Common.canonical(make, originX + i - 1)
+			local gz = Common.canonical(make, originZ + j - 1)
+			local share = shares[Zones.at(make, gx, gz)]
+			if share == nil then
+				continue
+			end
+			if
+				i < n
+				and layout.sealedE[index]
+				and not layout.doorE[index]
+				and not layout.hangE[index]
+				and eligible(index, index + 1)
+				and Common.hash01(seed, "arch:x", gx + 1, gz) < share
+			then
+				layout.archE[index] = true
+				count += 1
+				table.insert(mouths, index)
+				table.insert(mouths, index + 1)
+			end
+			if
+				j < n
+				and layout.sealedS[index]
+				and not layout.doorS[index]
+				and not layout.hangS[index]
+				and eligible(index, index + n)
+				and Common.hash01(seed, "arch:z", gz + 1, gx) < share
+			then
+				layout.archS[index] = true
+				count += 1
+				table.insert(mouths, index)
+				table.insert(mouths, index + n)
+			end
+		end
+	end
+
+	if count == 0 then
+		return 0
+	end
+
+	-- Same clearing as a doorway mouth: no pillar in front of it and no
+	-- wall-mounted detail at it, filtered after the flags so nothing else moves.
+	local mounted: { [string]: boolean } = {}
+	for _, detail in ipairs(make.config.details or {}) do
+		for _, rule in ipairs(detail.where or {}) do
+			if rule == "near_wall" then
+				mounted[detail.id] = true
+			end
+		end
+	end
+	local mouth: { [number]: boolean } = {}
+	for _, index in ipairs(mouths) do
+		mouth[index] = true
+		layout.column[index] = false
+	end
+	local kept = {}
+	for _, detail in ipairs(layout.details) do
+		local at = Layout.index(n, detail.cellX, detail.cellZ)
+		if not (mounted[detail.id] and mouth[at]) then
+			table.insert(kept, detail)
+		end
+	end
+	if #kept ~= #layout.details then
+		layout.details = kept
+	end
+	return count
+end
+
 function OpenAdditive.layout(make: any, cx: number, cz: number, options: any?): any
 	local opts = options or {}
 	local n, cell = make.n, make.cell
@@ -1101,6 +1223,7 @@ function OpenAdditive.layout(make: any, cx: number, cz: number, options: any?): 
 		(system.hooks.generate :: any)(make, layout, ctx)
 	end
 	applyDoors(make, layout)
+	applyArches(make, layout)
 	return layout
 end
 

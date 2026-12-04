@@ -291,6 +291,20 @@ local function invariantSet(level: any): { [string]: boolean }
 	return out
 end
 
+-- style.variantOf: variant slot -> the slot it is a declared variant of.
+local function variantOfMap(level: any): { [string]: string }
+	local out: { [string]: string } = {}
+	local map = styleOf(level).variantOf
+	if type(map) == "table" then
+		for variant, base in pairs(map) do
+			if type(variant) == "string" and type(base) == "string" then
+				out[variant] = base
+			end
+		end
+	end
+	return out
+end
+
 -- style.surfaces: { default = { <role> = <id> }, <zoneId> = { <role> = <id> } }.
 local function validate(section: any, level: any): { string }
 	local out: { string } = {}
@@ -329,8 +343,10 @@ local function validate(section: any, level: any): { string }
 	for _, problem in ipairs(surfaces.validateLibrary(library)) do
 		table.insert(out, problem)
 	end
-	-- D101: a zone may not re-point a role whose default is an invariant slot.
+	-- D101: a zone may not re-point a role whose default is an invariant slot,
+	-- except to a slot `style.variantOf` declares as a variant of that slot.
 	local invariant = invariantSet(level)
+	local declared = variantOfMap(level)
 	local default = section.default
 	if type(default) == "table" then
 		for _, name in ipairs(names) do
@@ -338,7 +354,13 @@ local function validate(section: any, level: any): { string }
 			if name ~= "default" and type(mapping) == "table" then
 				for _, role in ipairs(sortedKeys(mapping)) do
 					local base = default[role]
-					if type(base) == "string" and invariant[base] and mapping[role] ~= base then
+					local chosen = mapping[role]
+					if
+						type(base) == "string"
+						and invariant[base]
+						and chosen ~= base
+						and not (type(chosen) == "string" and declared[chosen] == base)
+					then
 						table.insert(
 							out,
 							`style.surfaces.{name}.{role}: overrides invariant slot '{base}'`
@@ -459,6 +481,26 @@ function surfaces.validateKit(level: any, library: Library?): { string }
 			for index, slot in ipairs(style.invariants) do
 				if not filled(slot) then
 					table.insert(out, `style.invariants[{index}]: unfilled slot '{tostring(slot)}'`)
+				end
+			end
+		end
+	end
+	if style.variantOf ~= nil then
+		if type(style.variantOf) ~= "table" then
+			table.insert(out, "style.variantOf must be an object")
+		else
+			for _, variant in ipairs(sortedKeys(style.variantOf)) do
+				local base = style.variantOf[variant]
+				if not filled(variant) then
+					table.insert(out, `style.variantOf.{variant}: unfilled slot '{variant}'`)
+				end
+				if not filled(base) then
+					table.insert(
+						out,
+						`style.variantOf.{variant}: unfilled base slot '{tostring(base)}'`
+					)
+				elseif base == variant then
+					table.insert(out, `style.variantOf.{variant}: slot cannot vary itself`)
 				end
 			end
 		end

@@ -64,6 +64,26 @@
     "l0.light_lens": {
       "base": "Neon",
       "color": "#F2F5E6"
+    },
+    "l0.wall_pale": {
+      "base": "Concrete",
+      "color": [
+        0.88,
+        0.865,
+        0.77
+      ],
+      "variant": "l0_wallpaper",
+      "studsPerTile": 10
+    },
+    "l0.carpet_deep_wet": {
+      "base": "Carpet",
+      "color": [
+        0.31,
+        0.27,
+        0.19
+      ],
+      "variant": "l0_carpet_wet",
+      "studsPerTile": 6
     }
   }
 }

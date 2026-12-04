@@ -491,3 +491,11 @@ H.test("zoneBlocks groups blocks into equal-height zones", function()
 	end
 	H.ok(varied, "different zones differ for at least one seed")
 end)
+
+H.test("the committed level declares the arch variants and keeps its invariants", function()
+	H.eq(#errorsFor(level0), 0, joined(errorsFor(level0)))
+	local style = level0.style
+	H.eq(style.variantOf["wall.pale"], "wall.straight")
+	H.eq(style.variantOf["floor.carpet_deep_wet"], "floor.carpet")
+	H.eq(#style.invariants, 3)
+end)

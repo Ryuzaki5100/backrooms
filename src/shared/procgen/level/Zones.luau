@@ -227,6 +227,24 @@ function Zones.params(make: any, zoneId: string): any
 	return cached
 end
 
+-- Whether a zone is an anchor (task 0094): exempt from Peripheral Shift. Nothing
+-- reads it yet; the flag is config only.
+function Zones.anchor(config: any, zoneId: string): boolean
+	local overrides = Zones.overrides(config, zoneId)
+	return overrides ~= nil and overrides.anchor == true
+end
+
+-- Share of eligible interior wall faces of a zone that render as arches (task
+-- 0094); 0 when the zone has none.
+function Zones.archShare(config: any, zoneId: string): number
+	local overrides = Zones.overrides(config, zoneId)
+	if overrides == nil or type(overrides.arch) ~= "table" then
+		return 0
+	end
+	local share = overrides.arch.share
+	return if type(share) == "number" then share else 0
+end
+
 -- Validation ----------------------------------------------------------------------
 
 local function checkOverrides(problems: { string }, label: string, overrides: any)
@@ -235,8 +253,21 @@ local function checkOverrides(problems: { string }, label: string, overrides: an
 		return
 	end
 	for _, key in ipairs(sortedKeys(overrides)) do
-		if key ~= "params" and key ~= "lighting" then
-			table.insert(problems, `{label}.{key}: unknown override (params or lighting)`)
+		if key ~= "params" and key ~= "lighting" and key ~= "anchor" and key ~= "arch" then
+			table.insert(
+				problems,
+				`{label}.{key}: unknown override (params, lighting, anchor or arch)`
+			)
+		end
+	end
+	if overrides.anchor ~= nil and type(overrides.anchor) ~= "boolean" then
+		table.insert(problems, `{label}.anchor: must be a boolean`)
+	end
+	if overrides.arch ~= nil then
+		local arch = overrides.arch
+		local share = if type(arch) == "table" then arch.share else nil
+		if type(arch) ~= "table" or type(share) ~= "number" or share < 0 or share > 1 then
+			table.insert(problems, `{label}.arch.share: must be a number from 0 to 1`)
 		end
 	end
 	local params = overrides.params

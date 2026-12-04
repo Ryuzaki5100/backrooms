@@ -570,7 +570,7 @@ end
 
 -- Kit modules (ADR 0041 D116). `options.moduleFor(role, zoneId, height?)` returns
 -- the module bound to the slot the role resolves to ({ id, assetId, dims }) or nil.
--- Roles: "wall"; "column" (with the column height: the variant of that height);
+-- Roles: "wall"; "arch" (task 0094); "column" (with the column height: the variant of that height);
 -- "detail.<id>" (a ceiling fixture such as detail.ceiling_light).
 -- Without it, nothing here runs and the output is byte-identical to before.
 --
@@ -823,6 +823,110 @@ local function doorway(
 	)
 end
 
+-- Arches (task 0094). A face flagged `archE` / `archS` stays `sealed` for every
+-- other reader (it is not walkable) and renders as an arch: see-through, a half
+-- wall with a post at each end. The wall run is broken at the face, as at a door.
+--
+--   module     `moduleFor("arch", zone)` offers the multi-part module (one cell
+--              long). The spec is one module order whose own box is the half wall;
+--              `fallback` carries the primitive pieces for a module not loaded.
+--   primitive  no module: the half wall (thickness x ARCH_WALL_HEIGHT x cell) and
+--              two ARCH_POST x ARCH_POST_HEIGHT x ARCH_POST posts.
+-- CollisionFidelity is never set here or at runtime: the pieces are plain parts.
+local ARCH_WALL_HEIGHT = 4
+local ARCH_POST = 1.5
+local ARCH_POST_HEIGHT = 9
+
+local function isArch(layout: any, axis: string, index: number): boolean
+	local flags = if axis == "E" then layout.archE else layout.archS
+	return flags ~= nil and flags[index] == true
+end
+
+local function archBoxes(
+	style: any,
+	centre: { number },
+	bottom: number,
+	top: number,
+	cell: number,
+	alongX: boolean
+): { { kind: string, size: { number }, position: { number } } }
+	local thickness = style.wallThickness
+	local function box(kind: string, along: number, length: number, width: number, height: number)
+		local x = if alongX then centre[1] + along else centre[1]
+		local z = if alongX then centre[3] else centre[3] + along
+		return {
+			kind = kind,
+			size = if alongX then { length, height, width } else { width, height, length },
+			position = { x, bottom + height / 2, z },
+		}
+	end
+	local wallHeight = math.min(ARCH_WALL_HEIGHT, top - bottom)
+	local postHeight = math.min(ARCH_POST_HEIGHT, top - bottom)
+	local postOffset = (cell - ARCH_POST) / 2
+	return {
+		box("archWall", 0, cell, thickness, wallHeight),
+		box("archPost", -postOffset, ARCH_POST, ARCH_POST, postHeight),
+		box("archPost", postOffset, ARCH_POST, ARCH_POST, postHeight),
+	}
+end
+
+-- Emits the arch of one flagged face. `i`, `j` is the owning cell.
+local function arch(
+	parts: { Part },
+	layout: any,
+	originX: number,
+	originZ: number,
+	style: any,
+	axis: string,
+	i: number,
+	j: number
+): ()
+	local cell = layout.cell
+	local alongX = axis == "S"
+	local bottom, top
+	if alongX then
+		bottom, top = wallSpanS(layout, i, j)
+	else
+		bottom, top = wallSpanE(layout, i, j)
+	end
+	local centre = if alongX
+		then { originX + (i - 0.5) * cell, bottom, originZ + j * cell }
+		else { originX + i * cell, bottom, originZ + (j - 0.5) * cell }
+	local record = baseSurface(style, "wall", i, j)
+	local boxes = archBoxes(style, centre, bottom, top, cell, alongX)
+
+	local found: any = nil
+	local moduleFor = style.moduleFor
+	if moduleFor ~= nil then
+		found = moduleFor("arch", zoneKey(style, i, j))
+		if found ~= nil and (found.dims[1] ~= cell or found.dims[2] > top - bottom) then
+			found = nil
+		end
+	end
+
+	if found == nil then
+		for _, piece in ipairs(boxes) do
+			add(parts, piece.kind, ownerOf(layout), piece.size, piece.position, record)
+		end
+		return
+	end
+
+	local fallback: { Part } = {}
+	for _, piece in ipairs(boxes) do
+		add(fallback, piece.kind, ownerOf(layout), piece.size, piece.position, record)
+	end
+	local first = boxes[1]
+	add(parts, "arch", ownerOf(layout), first.size, first.position, record, {
+		module = {
+			id = found.id,
+			assetId = found.assetId,
+			position = { centre[1], bottom, centre[3] },
+			yaw = if alongX then 0 else 90,
+		},
+		fallback = fallback,
+	})
+end
+
 local function walls(parts: { Part }, layout: any, originX: number, originZ: number, style: any): ()
 	local n, cell, thickness = layout.n, layout.cell, style.wallThickness
 
@@ -845,6 +949,11 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				j += 1
 				continue
 			end
+			if isArch(layout, "E", startIndex) then
+				arch(parts, layout, originX, originZ, style, "E", i, j)
+				j += 1
+				continue
+			end
 			local bottom, top = wallSpanE(layout, i, j)
 			local start = j
 			local zone = zoneKey(style, i, j)
@@ -855,6 +964,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 					or reserved(layout, i, j + 1)
 					or reserved(layout, i + 1, j + 1)
 					or isDoor(layout, "E", nextIndex)
+					or isArch(layout, "E", nextIndex)
 				then
 					break
 				end
@@ -902,6 +1012,11 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				i += 1
 				continue
 			end
+			if isArch(layout, "S", startIndex) then
+				arch(parts, layout, originX, originZ, style, "S", i, j)
+				i += 1
+				continue
+			end
 			local bottom, top = wallSpanS(layout, i, j)
 			local start = i
 			local zone = zoneKey(style, i, j)
@@ -912,6 +1027,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 					or reserved(layout, i + 1, j)
 					or reserved(layout, i + 1, j + 1)
 					or isDoor(layout, "S", nextIndex)
+					or isArch(layout, "S", nextIndex)
 				then
 					break
 				end

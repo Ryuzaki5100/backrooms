@@ -108,3 +108,76 @@ H.test("variant shares track their weight and are deterministic", function()
 	H.eq(Surfaces.pickSlot(config, "wall.straight", 3, 1), "wall.straight")
 	H.eq(Surfaces.resolveSlot(config, "wall.straight", 3, 1).material, "Concrete")
 end)
+
+-- Declared variants (ADR 0039 D101 amendment, task 0094) ---------------------
+
+local function variantLevel(): any
+	local config = level()
+	config.style.kit["wall.pale"] = "l0.ceiling"
+	config.style.variantOf = { ["wall.pale"] = "wall.straight" }
+	return config
+end
+
+H.test("a zone may re-point an invariant slot to its declared variant", function()
+	local config = variantLevel()
+	config.style.surfaces.arches = { wall = "wall.pale" }
+	H.eq(
+		#Surfaces.validate(config.style.surfaces, config),
+		0,
+		table.concat(Surfaces.validate(config.style.surfaces, config), "; ")
+	)
+	H.eq(#Surfaces.validateKit(config), 0)
+end)
+
+H.test("a variant declared for another slot does not unlock this one", function()
+	local config = variantLevel()
+	config.style.kit["floor.carpet_deep_wet"] = "l0.ceiling"
+	config.style.variantOf["floor.carpet_deep_wet"] = "floor.carpet"
+	config.style.invariants = { "wall.straight", "floor.carpet" }
+	config.style.surfaces.default.floor = "floor.carpet"
+	config.style.surfaces.arches = { wall = "floor.carpet_deep_wet" }
+	H.ok(
+		has(
+			Surfaces.validate(config.style.surfaces, config),
+			"overrides invariant slot 'wall.straight'"
+		)
+	)
+end)
+
+H.test("an undeclared override of an invariant slot is rejected", function()
+	local config = variantLevel()
+	config.style.variantOf = nil
+	config.style.surfaces.arches = { wall = "wall.pale" }
+	H.ok(
+		has(
+			Surfaces.validate(config.style.surfaces, config),
+			"style.surfaces.arches.wall: overrides invariant slot 'wall.straight'"
+		)
+	)
+end)
+
+H.test("style.variantOf entries must name filled slots and not themselves", function()
+	local config = variantLevel()
+	config.style.variantOf = { ["wall.ghost"] = "wall.straight" }
+	H.ok(has(Surfaces.validateKit(config), "style.variantOf.wall.ghost: unfilled slot"))
+
+	config = variantLevel()
+	config.style.variantOf = { ["wall.pale"] = "wall.nothing" }
+	H.ok(has(Surfaces.validateKit(config), "unfilled base slot 'wall.nothing'"))
+
+	config = variantLevel()
+	config.style.variantOf = { ["wall.pale"] = "wall.pale" }
+	H.ok(has(Surfaces.validateKit(config), "cannot vary itself"))
+end)
+
+H.test("Level 0 keeps its invariants and styles arches by declared variants", function()
+	local invariants = table.concat(Level0.style.invariants, ",")
+	H.eq(invariants, "wall.straight,floor.carpet,ceiling.plain")
+	H.eq(Level0.style.variantOf["wall.pale"], "wall.straight")
+	H.eq(Level0.style.variantOf["floor.carpet_deep_wet"], "floor.carpet")
+	H.eq(#Surfaces.validate(Level0.style.surfaces, Level0), 0)
+
+	local broken = clone(Level0)
+	broken.style.variantOf = {}
+	H.ok(has(Surfaces.validate(broken.style.surfaces, broken), "overrides invariant slot"))
+end)
