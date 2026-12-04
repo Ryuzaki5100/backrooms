@@ -216,7 +216,8 @@
         "l0_wall_doorway_c"
       ],
       "arch": "l0_arch_row_a",
-      "detail.ceiling_light": "l0_light_troffer_a"
+      "detail.ceiling_light": "l0_light_troffer_a",
+      "detail.ceiling_light_off": "l0_light_troffer_b"
     },
     "invariants": [
       "wall.straight",
@@ -418,15 +419,21 @@
   "details": [
     {
       "id": "ceiling_light",
-      "chance": 0.05,
-      "where": [
-        "open_hall"
-      ],
-      "minSpacing": 40,
-      "densityCap": {
-        "perChunk": 8
+      "lightGrid": {
+        "pitch": 2,
+        "offWeight": 0.1,
+        "missingWeight": 0.03,
+        "dimZone": {
+          "scale": 12,
+          "threshold": 0.72,
+          "dropout": 0.8
+        }
       },
-      "hallMinCells": 30,
+      "prefab": "ceiling_light"
+    },
+    {
+      "id": "ceiling_light_off",
+      "chance": 0,
       "prefab": "ceiling_light"
     },
     {

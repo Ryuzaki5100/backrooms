@@ -1471,6 +1471,46 @@
           "hallMinCells": {
             "type": "integer",
             "minimum": 1
+          },
+          "lightGrid": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "pitch": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "offWeight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "missingWeight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "dimZone": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scale": {
+                    "type": "number",
+                    "minimum": 1
+                  },
+                  "threshold": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "dropout": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
           }
         }
       }

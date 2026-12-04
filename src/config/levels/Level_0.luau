@@ -6,17 +6,23 @@ return {
 	["dead_end"] = false,
 	["details"] = {
 		{
-			["chance"] = 0.05,
-			["densityCap"] = {
-				["perChunk"] = 8,
-			},
-			["hallMinCells"] = 30,
 			["id"] = "ceiling_light",
-			["minSpacing"] = 40,
-			["prefab"] = "ceiling_light",
-			["where"] = {
-				"open_hall",
+			["lightGrid"] = {
+				["dimZone"] = {
+					["dropout"] = 0.8,
+					["scale"] = 12,
+					["threshold"] = 0.72,
+				},
+				["missingWeight"] = 0.03,
+				["offWeight"] = 0.1,
+				["pitch"] = 2,
 			},
+			["prefab"] = "ceiling_light",
+		},
+		{
+			["chance"] = 0,
+			["id"] = "ceiling_light_off",
+			["prefab"] = "ceiling_light",
 		},
 		{
 			["chance"] = 0.1,
@@ -306,6 +312,7 @@ return {
 				"l0_pillar_square_c",
 			},
 			["detail.ceiling_light"] = "l0_light_troffer_a",
+			["detail.ceiling_light_off"] = "l0_light_troffer_b",
 			["doorway"] = {
 				"l0_wall_doorway_a",
 				"l0_wall_doorway_b",
