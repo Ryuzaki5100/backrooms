@@ -120,3 +120,13 @@ in `kit.py` (use `read_homefile(use_empty=True)`), which is a follow-up task.
 
 Then copy the printed dims/tris, sockets and material slots into `config/assets/catalog.json`
 and run `lune run tests/run.luau` (includes the catalog check).
+
+### UV tiling and the six-module batch (task 0081)
+
+`kit.finish_mesh` / `kit.add_box` unwrap faces with world-scaled box projection
+(`kit.apply_world_uv`): 1 UV unit = the face material's StudsPerTile (`kit.STUDS_PER_TILE`,
+overridable by a `studsPerTile` field in materials.json). `l0.wall` = 10 (variant
+`l0_wallpaper`). A MeshPart's MaterialVariant follows these UVs, so a mesh wall tiles like a
+primitive wall (checked side by side in Studio). Modules: wall_straight, wall_doorway,
+wall_corner, pillar_square, light_troffer (frame + lens parts), arch_row (real arch, 168 tris).
+Open: no lens material key exists, so the troffer lens uses `l0.ceiling` until one is added.
