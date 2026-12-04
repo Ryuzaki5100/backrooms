@@ -490,8 +490,10 @@ H.test("pinned Level 0 fingerprint (templates clear their footprint)", function(
 	local config = pinConfig()
 
 	local fp42, count42 = partFingerprint(config, 42)
-	H.eq(fp42, "c53902adf1cd9d87", "seed 42 fingerprint")
-	H.eq(count42, 877, "seed 42 part count")
+	-- Task 0094 (Arches zone on): seed 42 has an arch chunk, 877 -> 958 parts and
+	-- c53902adf1cd9d87 -> 891f2626eaad1674. Seed 1337 has none in this 3x3 world.
+	H.eq(fp42, "891f2626eaad1674", "seed 42 fingerprint")
+	H.eq(count42, 958, "seed 42 part count")
 
 	local fp1337, count1337 = partFingerprint(config, 1337)
 	H.eq(fp1337, "e2ab74785d7724c2", "seed 1337 fingerprint")
@@ -509,8 +511,9 @@ H.test("flat Level 0 (terrain off) keeps the pre-terrain pins", function()
 	config.strategy.params.terrain.rampChance = 0
 
 	local fp42, count42 = partFingerprint(config, 42)
-	H.eq(fp42, "6fb6648c5b48af42", "seed 42 fingerprint")
-	H.eq(count42, 803, "seed 42 part count (doorways, 0093)")
+	-- Task 0094: the same arch chunk, 803 -> 886 parts (arch faces are on at terrain 0 too).
+	H.eq(fp42, "712d9ad29dd47bf8", "seed 42 fingerprint")
+	H.eq(count42, 886, "seed 42 part count (doorways 0093, arches 0094)")
 
 	local fp1337, count1337 = partFingerprint(config, 1337)
 	H.eq(fp1337, "445c9222ef834690", "seed 1337 fingerprint")

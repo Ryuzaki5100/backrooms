@@ -214,8 +214,9 @@ end)
 
 H.test("material pin: today's per-part materials and colours", function()
 	local fp42, count42 = materialFingerprint(42, nil)
-	H.eq(count42, 877, "seed 42 part count")
-	H.eq(fp42, "455d6b35ff59c2ab", "seed 42 material fingerprint")
+	-- Task 0094: seed 42 gains an arch chunk (877 -> 958); seed 1337 is unmoved.
+	H.eq(count42, 958, "seed 42 part count")
+	H.eq(fp42, "5c29e22c73b2ccca", "seed 42 material fingerprint")
 	local fp1337, count1337 = materialFingerprint(1337, nil)
 	H.eq(count1337, 795, "seed 1337 part count")
 	H.eq(fp1337, "6bb95ff3f99613c1", "seed 1337 material fingerprint")
@@ -223,8 +224,9 @@ end)
 
 H.test("material pin: Level 0 as shipped (infinite) renders its own materials", function()
 	local fp42, count42 = materialFingerprint(42, nil, true)
-	H.eq(count42, 876, "seed 42 part count")
-	H.eq(fp42, "a4dec07e0beb1f68", "seed 42 material fingerprint")
+	-- Task 0094: the infinite Level 0 gains the same arch chunk (876 -> 957).
+	H.eq(count42, 957, "seed 42 part count")
+	H.eq(fp42, "9279763f44ba5eb1", "seed 42 material fingerprint")
 	local fp1337, count1337 = materialFingerprint(1337, nil, true)
 	H.eq(count1337, 797, "seed 1337 part count")
 	H.eq(fp1337, "855f956d4cebf447", "seed 1337 material fingerprint")

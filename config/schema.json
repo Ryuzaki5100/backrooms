@@ -815,8 +815,20 @@
           "$comment": "ADR 0041 D116. Kit slot -> catalog module id (config/assets/catalog.json). A bound slot renders the uploaded MeshPart wherever its geometry fits the module's dims; everything else keeps primitives. gen-config rejects an unknown module, a module without an uploaded asset, or dims that do not fit the slot.",
           "type": "object",
           "additionalProperties": {
-            "type": "string",
-            "minLength": 1
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           }
         },
         "invariants": {
@@ -1114,6 +1126,25 @@
                   },
                   "lighting": {
                     "type": "object"
+                  },
+                  "anchor": {
+                    "$comment": "Read by Peripheral Shift (later): an anchor zone is exempt from it. Nothing reads it yet.",
+                    "type": "boolean"
+                  },
+                  "arch": {
+                    "$comment": "Task 0094. Share of eligible interior wall faces in this zone that render as an arch (see-through, not walkable).",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "share"
+                    ],
+                    "properties": {
+                      "share": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
                   }
                 }
               }

@@ -185,6 +185,12 @@
         "mass": "wall.straight",
         "templateCap": "ceiling.plain",
         "templateBase": "floor.carpet"
+      },
+      "arches": {
+        "floor": "floor.carpet_deep_wet",
+        "wall": "wall.pale",
+        "perimeter": "wall.pale",
+        "column": "wall.pale"
       }
     },
     "kit": {
@@ -193,7 +199,9 @@
       "floor.carpet": "l0.carpet",
       "floor.carpet_stained": "l0.carpet_stained",
       "ceiling.plain": "l0.ceiling",
-      "ceiling.damaged": "l0.ceiling_damaged"
+      "ceiling.damaged": "l0.ceiling_damaged",
+      "wall.pale": "l0.wall_pale",
+      "floor.carpet_deep_wet": "l0.carpet_deep_wet"
     },
     "modules": {
       "wall.straight": "l0_wall_straight_a",
@@ -210,8 +218,6 @@
       "detail.ceiling_light": "l0_light_troffer_a"
     },
     "invariants": [
-      "wall.straight",
-      "floor.carpet",
       "ceiling.plain"
     ],
     "variants": [
@@ -294,9 +300,21 @@
     "types": [
       {
         "id": "lobby",
-        "weight": 1,
+        "weight": 94,
         "title": "The Lobby",
         "source": "60-lore/levels/level-0.md"
+      },
+      {
+        "id": "arches",
+        "weight": 6,
+        "title": "The Arches",
+        "source": "60-lore/levels/level-0.md",
+        "overrides": {
+          "anchor": true,
+          "arch": {
+            "share": 0.4
+          }
+        }
       }
     ]
   },

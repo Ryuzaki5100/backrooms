@@ -51,9 +51,9 @@ local function fixtureConfig(): any
 	config.zones = clone(fixture.zones)
 	config.style = clone(config.style)
 	config.style.surfaces = clone(config.style.surfaces)
-	-- Zone b overrides wall and floor, which Level 0 locks as invariant slots (D101).
-	-- The fixture gets its own non-invariant slots for those two roles so the
-	-- invariant rule stays strict.
+	-- Zone b overrides wall and floor. Level 0 no longer locks those as invariant
+	-- slots (the Arches zone re-points them, task 0094); the fixture keeps its own
+	-- slots for them so it does not depend on that.
 	config.style.kit = clone(config.style.kit)
 	config.style.kit["fixture.wall"] = "l0.wall"
 	config.style.kit["fixture.floor"] = "l0.carpet"
@@ -159,8 +159,12 @@ H.test("weights set the share of each zone type", function()
 end)
 
 H.test("a level with one zone type is always its default and never draws", function()
-	local make = OpenAdditive.world(baseConfig(), 42)
-	H.ok(not Zones.multiple(make), "Level 0 has one zone")
+	-- Level 0 ships two zone types since task 0094 (lobby, arches); the one-zone rule
+	-- is checked on the lobby alone.
+	local lobbyOnly = baseConfig()
+	lobbyOnly.zones.types = { lobbyOnly.zones.types[1] }
+	local make = OpenAdditive.world(lobbyOnly, 42)
+	H.ok(not Zones.multiple(make), "one zone type draws nothing")
 	for gx = -30, 200, 7 do
 		H.eq(Zones.at(make, gx, gx * 3), "lobby")
 	end
@@ -541,12 +545,14 @@ end
 H.test("Level 0 through the zone-aware renderer keeps its geometry and material pins", function()
 	local config = baseConfig()
 	local fp42, count42 = fingerprint(config, 42, false)
-	H.eq(fp42, "c53902adf1cd9d87", "seed 42 geometry")
-	H.eq(count42, 877, "seed 42 parts")
+	-- Task 0094: the Arches zone is on, so seed 42 gains an arch chunk (877 -> 958
+	-- parts). Seed 1337 draws none in this 3x3 world and keeps every pin.
+	H.eq(fp42, "891f2626eaad1674", "seed 42 geometry")
+	H.eq(count42, 958, "seed 42 parts")
 	local fp1337, count1337 = fingerprint(config, 1337, false)
 	H.eq(fp1337, "e2ab74785d7724c2", "seed 1337 geometry")
 	H.eq(count1337, 795, "seed 1337 parts")
-	H.eq((fingerprint(config, 42, true)), "8571b152ec61f06c", "seed 42 materials")
+	H.eq((fingerprint(config, 42, true)), "cafbd3f08802dd82", "seed 42 materials")
 	H.eq((fingerprint(config, 1337, true)), "4f0320067a392aac", "seed 1337 materials")
 
 	local flat = baseConfig()
@@ -555,8 +561,8 @@ H.test("Level 0 through the zone-aware renderer keeps its geometry and material 
 	flat.strategy.params.terrain.sunkenShare = 0
 	flat.strategy.params.terrain.rampChance = 0
 	local flat42, flatCount42 = fingerprint(flat, 42, false)
-	H.eq(flat42, "6fb6648c5b48af42", "flat seed 42 geometry")
-	H.eq(flatCount42, 803, "flat seed 42 parts")
+	H.eq(flat42, "712d9ad29dd47bf8", "flat seed 42 geometry")
+	H.eq(flatCount42, 886, "flat seed 42 parts")
 	local flat1337, flatCount1337 = fingerprint(flat, 1337, false)
 	H.eq(flat1337, "445c9222ef834690", "flat seed 1337 geometry")
 	H.eq(flatCount1337, 748, "flat seed 1337 parts")
