@@ -5,14 +5,24 @@
     "uploaded": "2026-12-04T09:20:33Z"
   },
   "l0_light_troffer_a": {
-    "assetId": "95555317795291",
-    "sha256": "44dda7a9d41b60bd2077a24e4304e7a467ee483fc0e577c62b2fe73385d857e3",
-    "uploaded": "2026-12-04T09:20:33Z"
+    "assetId": "116353619322049",
+    "sha256": "08ea06792518b600e37eea96cffb592e745104e2620fe1029856f318d624af39",
+    "uploaded": "2026-12-04T09:51:48Z"
   },
   "l0_pillar_square_a": {
-    "assetId": "108585478161332",
-    "sha256": "ac0ea7795bac5b2915e62f3bf3ee16d021c71e6b3fc862b498ca7e835c55a0aa",
-    "uploaded": "2026-12-04T09:20:33Z"
+    "assetId": "86001335160773",
+    "sha256": "02d36a3584cf3ea0b83f7fa6d499dbb410704fd14466ab543060fc7c910a94f3",
+    "uploaded": "2026-12-04T09:51:48Z"
+  },
+  "l0_pillar_square_b": {
+    "assetId": "96435741968037",
+    "sha256": "90ed0c654564a353fd68547d6484236351db7db7db9258c79f4d19d43771aca8",
+    "uploaded": "2026-12-04T09:51:48Z"
+  },
+  "l0_pillar_square_c": {
+    "assetId": "80548760628616",
+    "sha256": "0dfff39354a1e792de0c2835562580a288fb82fb5621c61e3aaa126483bfda58",
+    "uploaded": "2026-12-04T09:51:48Z"
   },
   "l0_wall_corner_a": {
     "assetId": "120079188345906",

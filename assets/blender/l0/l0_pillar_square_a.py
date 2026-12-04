@@ -5,6 +5,8 @@ Note: config/scale.json studs.pillarSize is 2; the kit row (1.5 m) is used here 
 conflict is flagged in the task report.
 Run: blender --background --python assets/blender/l0/l0_pillar_square_a.py (or exec via MCP).
 Pivot at floor centre.
+Height variants from this one script (Level 0 ceiling bands used by pillarGrid columns):
+l0_pillar_square_a = 12, l0_pillar_square_b = 14, l0_pillar_square_c = 16.
 """
 
 import os
@@ -22,25 +24,23 @@ import kit
 
 importlib.reload(kit)
 
-MODULE_ID = "l0_pillar_square_a"
+VARIANTS = (("l0_pillar_square_a", 12), ("l0_pillar_square_b", 14), ("l0_pillar_square_c", 16))
 SURFACE = "l0.wall"
 PILLAR = 5  # studs, kit row
 
 
-def build(export=True, save=True):
-    studs = kit.load_scale()
-    height = studs["ceilingHeights"][1]
-
+def build(module_id, height, export=True, save=True):
     kit.new_scene()
-    pillar = kit.add_box(MODULE_ID, (PILLAR, PILLAR, height), [SURFACE], center=(0, 0, height / 2))
+    pillar = kit.add_box(module_id, (PILLAR, PILLAR, height), [SURFACE], center=(0, 0, height / 2))
     parts = [pillar]
     sockets = [kit.add_socket("base", (0, 0, 0), "+z")]
     result = kit.report(parts)
     if export:
-        kit.export_fbx(MODULE_ID, parts + sockets)
+        kit.export_fbx(module_id, parts + sockets)
     if save:
-        kit.save_blend(os.path.join(kit.repo_root(), "assets", "blender", "l0", MODULE_ID + ".blend"))
+        kit.save_blend(os.path.join(kit.repo_root(), "assets", "blender", "l0", module_id + ".blend"))
     return result
 
 
-print("RESULT", MODULE_ID, build())
+for _id, _h in VARIANTS:
+    print("RESULT", _id, build(_id, _h))

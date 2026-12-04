@@ -208,6 +208,82 @@
       }
     },
     {
+      "id": "l0_pillar_square_b",
+      "kit": "l0",
+      "slot": "pillar",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_pillar_square_a.py",
+      "blend": "assets/blender/l0/l0_pillar_square_b.blend",
+      "dims": [
+        5,
+        14,
+        5
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "base",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "facing": "+z",
+          "kind": "pillar_base"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "surface",
+          "material": "l0.wall"
+        }
+      ],
+      "tris": 12,
+      "collision": "box",
+      "provenance": {
+        "class": "reference-supported",
+        "ref": "level-0-kit.md section 3 pillar.square: 5 x 14 x 5, height variant for the 14-stud Level 0 ceiling band (pillarGrid columns, verified in task 0084) [reference-supported: 3.jpg]"
+      }
+    },
+    {
+      "id": "l0_pillar_square_c",
+      "kit": "l0",
+      "slot": "pillar",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_pillar_square_a.py",
+      "blend": "assets/blender/l0/l0_pillar_square_c.blend",
+      "dims": [
+        5,
+        16,
+        5
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "base",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "facing": "+z",
+          "kind": "pillar_base"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "surface",
+          "material": "l0.wall"
+        }
+      ],
+      "tris": 12,
+      "collision": "box",
+      "provenance": {
+        "class": "reference-supported",
+        "ref": "level-0-kit.md section 3 pillar.square: 5 x 16 x 5, height variant for the 16-stud Level 0 ceiling band (pillarGrid columns, verified in task 0084) [reference-supported: 3.jpg]"
+      }
+    },
+    {
       "id": "l0_light_troffer_a",
       "kit": "l0",
       "slot": "light",
