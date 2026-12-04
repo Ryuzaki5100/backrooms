@@ -411,3 +411,46 @@ H.test("a debug build keeps every tile and gives the bound one its module", func
 	H.eq(#ofKind(plain, "detail"), 2, "same tiles without a provider")
 	H.eq(#parts, #plain, "modules replace tiles one for one")
 end)
+
+H.test("level-0 binds the arch role to l0_arch_row_a", function()
+	local style: any = (Level0 :: any).style
+	H.eq(style.modules.arch, "l0_arch_row_a", "binding")
+	local module = (Catalog :: any).modules[style.modules.arch]
+	H.ok(module ~= nil, "in the Catalog")
+	H.eq(module.slot, "arch", "arch module")
+	H.eq(module.dims[1], 16, "one cell long")
+end)
+
+H.test("an arch binding with no loaded module falls back to primitives", function()
+	local layout = empty(4, 16)
+	local at = ChunkLayout.index(4, 2, 2)
+	layout.sealedE[at] = true
+	layout.archE[at] = true
+	local plain = ChunkRenderer.describe(layout, { style = { budget = 200 } })
+	local none = ChunkRenderer.describe(layout, {
+		style = { budget = 200 },
+		moduleFor = function()
+			return nil
+		end,
+	})
+	H.eq(#none, #plain, "same parts without a module")
+	for _, part in ipairs(none) do
+		H.eq(part.module, nil, "no module order")
+	end
+	local bound = ChunkRenderer.describe(layout, {
+		style = { budget = 200 },
+		moduleFor = function(role: string)
+			if role == "arch" then
+				return { id = "l0_arch_row_a", assetId = "1", dims = { 16, 9, 1.5 } }
+			end
+			return nil
+		end,
+	})
+	local orders = 0
+	for _, part in ipairs(bound) do
+		if part.module ~= nil and part.module.id == "l0_arch_row_a" then
+			orders += 1
+		end
+	end
+	H.eq(orders, 1, "the arch face orders the module")
+end)

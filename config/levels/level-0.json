@@ -215,6 +215,7 @@
         "l0_wall_doorway_b",
         "l0_wall_doorway_c"
       ],
+      "arch": "l0_arch_row_a",
       "detail.ceiling_light": "l0_light_troffer_a"
     },
     "invariants": [

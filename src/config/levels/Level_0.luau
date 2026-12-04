@@ -299,6 +299,7 @@ return {
 			["wall.straight"] = "l0.wall",
 		},
 		["modules"] = {
+			["arch"] = "l0_arch_row_a",
 			["column"] = {
 				"l0_pillar_square_a",
 				"l0_pillar_square_b",

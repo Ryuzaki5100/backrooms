@@ -332,8 +332,13 @@ function KitAssets.moduleFor(level: any): (string, string?, number?) -> Module?
 			return nil
 		end
 		-- `doorway` (task 0093) reads its own key like `column`: the module whose
-		-- height is the wall's (a, b, c = 12, 14, 16).
-		if role == "column" or role == "doorway" or string.sub(role, 1, 7) == "detail." then
+		-- height is the wall's (a, b, c = 12, 14, 16). `arch` (task 0095) likewise.
+		if
+			role == "column"
+			or role == "doorway"
+			or role == "arch"
+			or string.sub(role, 1, 7) == "detail."
+		then
 			return pick(bound[role], height)
 		end
 		if type(section) ~= "table" then

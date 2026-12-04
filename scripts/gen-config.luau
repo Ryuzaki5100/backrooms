@@ -112,6 +112,8 @@ end
 --   `doorway`            family wall: X length one cell, Z the wall thickness, one
 --                        module per height (the renderer picks by the wall's height),
 --                        the opening (generate.openings) must fit inside the module
+--   `arch`               family arch: X length one cell (the renderer drops a
+--                        module that is not one cell long)
 --   `detail.<id>`        family light: <id> must be a declared detail
 local function checkModules(config: any): { string }
 	local errors: { string } = {}
@@ -142,6 +144,7 @@ local function checkModules(config: any): { string }
 	for _, slot in ipairs(slots) do
 		local isColumn = slot == "column"
 		local isDoorway = slot == "doorway"
+		local isArch = slot == "arch"
 		local detailId = string.match(slot, "^detail%.(.+)$")
 		local family = if isColumn
 			then "pillar"
@@ -149,7 +152,13 @@ local function checkModules(config: any): { string }
 			elseif isDoorway then "wall"
 			else string.match(slot, "^[^.]+")
 		local heights: { [number]: string } = {}
-		if not isColumn and not isDoorway and detailId == nil and kit[slot] == nil then
+		if
+			not isColumn
+			and not isDoorway
+			and not isArch
+			and detailId == nil
+			and kit[slot] == nil
+		then
 			table.insert(errors, `$.style.modules.{slot}: '{slot}' is not a slot of style.kit`)
 		elseif detailId ~= nil and not detailIds[detailId] then
 			table.insert(
