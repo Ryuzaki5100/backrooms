@@ -303,6 +303,11 @@ return {
 				"l0_pillar_square_c",
 			},
 			["detail.ceiling_light"] = "l0_light_troffer_a",
+			["doorway"] = {
+				"l0_wall_doorway_a",
+				"l0_wall_doorway_b",
+				"l0_wall_doorway_c",
+			},
 			["wall.straight"] = "l0_wall_straight_a",
 		},
 		["surfaces"] = {

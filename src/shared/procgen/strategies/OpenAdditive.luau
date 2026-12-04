@@ -967,7 +967,7 @@ local PASSES = {
 -- pockets and the details come out exactly as they did without doors, and the
 -- finished layout is the old one plus the flags.
 local function applyDoors(make: any, layout: any): number
-	local share = make.doorShare
+	local share = make.doorShare or 0
 	if share <= 0 then
 		return 0
 	end
@@ -975,6 +975,8 @@ local function applyDoors(make: any, layout: any): number
 	local originX, originZ = layout.cx * n, layout.cz * n
 	local seed = make.seed
 	local count = 0
+	-- The two cells either side of each doorway: the doorway's mouth (task 0093).
+	local mouths: { number } = {}
 
 	local function eligible(a: number, b: number): boolean
 		return not layout.solid[a]
@@ -991,27 +993,68 @@ local function applyDoors(make: any, layout: any): number
 			local index = Layout.index(n, i, j)
 			local gx = Common.canonical(make, originX + i - 1)
 			local gz = Common.canonical(make, originZ + j - 1)
+			-- The neighbour on the same wall line, one cell back. It is canonical too:
+			-- on a wrap world the cell before 0 is the last one, not -1, or the
+			-- no-two-side-by-side clause would read a different hash across the seam.
+			local gzBack = Common.canonical(make, gz - 1)
+			local gxBack = Common.canonical(make, gx - 1)
 			-- East face: wall line gx + 1, row gz.
 			if i < n and layout.sealedE[index] and eligible(index, index + 1) then
 				if
 					Common.hash01(seed, "door:x", gx + 1, gz) < share
-					and not (Common.hash01(seed, "door:x", gx + 1, gz - 1) < share)
+					and not (Common.hash01(seed, "door:x", gx + 1, gzBack) < share)
 				then
 					layout.doorE[index] = true
 					count += 1
+					table.insert(mouths, index)
+					table.insert(mouths, index + 1)
 				end
 			end
 			-- South face: wall line gz + 1, column gx.
 			if j < n and layout.sealedS[index] and eligible(index, index + n) then
 				if
 					Common.hash01(seed, "door:z", gz + 1, gx) < share
-					and not (Common.hash01(seed, "door:z", gz + 1, gx - 1) < share)
+					and not (Common.hash01(seed, "door:z", gz + 1, gxBack) < share)
 				then
 					layout.doorS[index] = true
 					count += 1
+					table.insert(mouths, index)
+					table.insert(mouths, index + n)
 				end
 			end
 		end
+	end
+
+	if count == 0 then
+		return 0
+	end
+
+	-- Keep the doorway clear: no pillar in front of it, and no wall-mounted detail
+	-- (a `near_wall` placement, such as wall_stain) at its mouth. Filtered here,
+	-- after the flags, so the RNG streams and every other placement stay as they
+	-- were, and a share of 0 never reaches this point.
+	local mounted: { [string]: boolean } = {}
+	for _, detail in ipairs(make.config.details or {}) do
+		for _, rule in ipairs(detail.where or {}) do
+			if rule == "near_wall" then
+				mounted[detail.id] = true
+			end
+		end
+	end
+	local mouth: { [number]: boolean } = {}
+	for _, index in ipairs(mouths) do
+		mouth[index] = true
+		layout.column[index] = false
+	end
+	local kept = {}
+	for _, detail in ipairs(layout.details) do
+		local at = Layout.index(n, detail.cellX, detail.cellZ)
+		if not (mounted[detail.id] and mouth[at]) then
+			table.insert(kept, detail)
+		end
+	end
+	if #kept ~= #layout.details then
+		layout.details = kept
 	end
 	return count
 end

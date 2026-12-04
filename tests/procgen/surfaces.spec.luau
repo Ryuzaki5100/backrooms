@@ -214,20 +214,20 @@ end)
 
 H.test("material pin: today's per-part materials and colours", function()
 	local fp42, count42 = materialFingerprint(42, nil)
-	H.eq(count42, 603, "seed 42 part count")
-	H.eq(fp42, "466d817d5972ed73", "seed 42 material fingerprint")
+	H.eq(count42, 877, "seed 42 part count")
+	H.eq(fp42, "455d6b35ff59c2ab", "seed 42 material fingerprint")
 	local fp1337, count1337 = materialFingerprint(1337, nil)
-	H.eq(count1337, 569, "seed 1337 part count")
-	H.eq(fp1337, "9dc6483e2e5781c0", "seed 1337 material fingerprint")
+	H.eq(count1337, 795, "seed 1337 part count")
+	H.eq(fp1337, "6bb95ff3f99613c1", "seed 1337 material fingerprint")
 end)
 
 H.test("material pin: Level 0 as shipped (infinite) renders its own materials", function()
 	local fp42, count42 = materialFingerprint(42, nil, true)
-	H.eq(count42, 602, "seed 42 part count")
-	H.eq(fp42, "99fa71865f0ff7d0", "seed 42 material fingerprint")
+	H.eq(count42, 876, "seed 42 part count")
+	H.eq(fp42, "a4dec07e0beb1f68", "seed 42 material fingerprint")
 	local fp1337, count1337 = materialFingerprint(1337, nil, true)
-	H.eq(count1337, 571, "seed 1337 part count")
-	H.eq(fp1337, "f6250b109f6bae9e", "seed 1337 material fingerprint")
+	H.eq(count1337, 797, "seed 1337 part count")
+	H.eq(fp1337, "855f956d4cebf447", "seed 1337 material fingerprint")
 end)
 
 H.test("every spec carries its surface role, and a role override reaches only that role", function()
@@ -304,7 +304,12 @@ H.test("Level 0 variant shares in built parts track the configured weights", fun
 				local layout = OpenAdditive.layout(make, cx, cz)
 				for _, part in ipairs(ChunkRenderer.describe(layout, options)) do
 					local role = part.surface
-					if total[role] ~= nil then
+					-- Doorway frames (task 0093) are sub-cell pieces that never take
+					-- a damaged variant; they are not part of the wall population.
+					local isDoorPiece = part.kind == "doorJamb"
+						or part.kind == "doorHeader"
+						or part.kind == "doorway"
+					if total[role] ~= nil and not isDoorPiece then
 						total[role] += 1
 						if sameColor(part.color, variantOf[role]) then
 							hits[role] += 1

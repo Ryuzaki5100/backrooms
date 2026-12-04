@@ -283,6 +283,14 @@ local function instanceSpec(spec: any, folder: Folder): ()
 	if spec.module ~= nil and applyModule(spec, folder) then
 		return
 	end
+	-- A doorway module that is not loaded: its own box would fill the opening, so
+	-- build the primitive jambs and header it carries instead (task 0093).
+	if spec.fallback ~= nil then
+		for _, piece in ipairs(spec.fallback) do
+			instanceSpec(piece, folder)
+		end
+		return
+	end
 
 	-- Ramps are true wedges (ADR 0029), not tilted boxes. Part yaw is in degrees
 	-- (ChunkRenderer documents the wedge mapping), hence math.rad(spec.yaw).

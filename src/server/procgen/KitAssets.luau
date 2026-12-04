@@ -161,6 +161,10 @@ local function extract(model: Instance, entry: Module): Instance?
 		for _, mesh in ipairs(meshes) do
 			local copy = mesh:Clone()
 			prepare(copy, entry)
+			-- Collision comes from the per-part convex meshes authored in Blender (task
+			-- 0091), so the opening between jambs is never filled. Never set
+			-- CollisionFidelity at runtime: server scripts cannot write it, the pcall in
+			-- extract swallows the error and the whole module is rejected.
 			copy.Parent = group
 		end
 		local box, extents = group:GetBoundingBox()
@@ -303,8 +307,8 @@ function KitAssets.template(assetId: string): Instance?
 	return templates[assetId]
 end
 
--- The first loaded module of a binding value. With a height (columns), the first
--- whose height matches: that is how a pillar variant is picked.
+-- The first loaded module of a binding value. With a height (columns, doorways),
+-- the first whose height matches: that is how a pillar or doorway variant is picked.
 local function pick(value: any, height: number?): Module?
 	for _, moduleId in ipairs(idsOf(value)) do
 		local module = loaded[moduleId]
@@ -327,7 +331,9 @@ function KitAssets.moduleFor(level: any): (string, string?, number?) -> Module?
 		if type(bound) ~= "table" then
 			return nil
 		end
-		if role == "column" or string.sub(role, 1, 7) == "detail." then
+		-- `doorway` (task 0093) reads its own key like `column`: the module whose
+		-- height is the wall's (a, b, c = 12, 14, 16).
+		if role == "column" or role == "doorway" or string.sub(role, 1, 7) == "detail." then
 			return pick(bound[role], height)
 		end
 		if type(section) ~= "table" then
