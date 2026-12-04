@@ -49,6 +49,12 @@ local function fixtureConfig(): any
 	local fixture = serde.decode("json", fs.readFile("tests/fixtures/zones/two-zones.json"))
 	local config = baseConfig()
 	config.zones = clone(fixture.zones)
+	-- Level 0 now keeps fog far back (task 0104); zone b needs its own start below its end.
+	for _, zoneType in ipairs(config.zones.types) do
+		if zoneType.id == "b" then
+			zoneType.overrides.lighting.fogStart = 10
+		end
+	end
 	config.style = clone(config.style)
 	config.style.surfaces = clone(config.style.surfaces)
 	-- Zone b overrides wall and floor. Level 0 no longer locks those as invariant
@@ -196,8 +202,8 @@ H.test("params and lighting merge per zone without touching the level", function
 	H.ok(Zones.params(make, "a") == make.params, "a zone without overrides reads the world")
 	local light = Zones.lighting(config, "b")
 	H.eq(light.fogEnd, 30)
-	H.eq(light.ambient, "#7a7444", "untouched lighting keys survive")
-	H.eq(config.lighting.fogEnd, 80)
+	H.eq(light.ambient, "#8a8660", "untouched lighting keys survive")
+	H.eq(config.lighting.fogEnd, 420)
 end)
 
 -- Validation -------------------------------------------------------------------
@@ -446,7 +452,7 @@ H.test("zone b shows every override and no part spans two zones", function()
 
 	-- Lighting: the zone's fog distance, the rest inherited.
 	local profiles = lighting.resolveZones(config)
-	H.eq(profiles.a.fogEnd, 80)
+	H.eq(profiles.a.fogEnd, 420)
 	H.eq(profiles.b.fogEnd, 30)
 	H.eq(profiles.b.ambient, profiles.a.ambient)
 
@@ -555,8 +561,9 @@ H.test("Level 0 through the zone-aware renderer keeps its geometry and material 
 	-- Task 0100: one uniform wallpaper and a lighter carpet change the wall and carpet
 	-- colours, and wall.pale now maps to l0.wall, so both material fingerprints move.
 	-- The geometry pins above are untouched.
-	H.eq((fingerprint(config, 42, true)), "bbd6260ccb5ff826", "seed 42 materials")
-	H.eq((fingerprint(config, 1337, true)), "f5719f61c26f71e3", "seed 1337 materials")
+	-- Task 0104: cooler cream wall and paler beige carpet colours move them again.
+	H.eq((fingerprint(config, 42, true)), "238f4892b321624c", "seed 42 materials")
+	H.eq((fingerprint(config, 1337, true)), "addcd85352bd835d", "seed 1337 materials")
 
 	local flat = baseConfig()
 	flat.strategy = clone(Level0.strategy)
