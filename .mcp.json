@@ -2,6 +2,10 @@
   "mcpServers": {
     "roblox": {
       "command": "roblox-studio-mcp"
+    },
+    "blender": {
+      "command": "uvx",
+      "args": ["mcp-for-blender"]
     }
   }
 }
