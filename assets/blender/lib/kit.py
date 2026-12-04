@@ -31,7 +31,7 @@ def load_scale():
 
 def new_scene():
     """Empty scene with no objects and no orphan data, so reruns rebuild identically."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.wm.read_homefile(use_empty=True)
     for coll in (bpy.data.meshes, bpy.data.materials):
         for block in list(coll):
             coll.remove(block)
