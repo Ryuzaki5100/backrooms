@@ -1594,6 +1594,28 @@ local function detailOrder(
 		}
 end
 
+-- Task 0104: only every other lit troffer carries a SurfaceLight (the light is
+-- hung on the module clone's lens by `Build`). On the checkerboard of global cells
+-- where x + z is even the fixture is built as primitives instead: same footprint,
+-- emissive lens, no light. Dead (`_off`) fixtures keep their own module.
+local LENS_INSET = 0.34
+local LENS_THICKNESS = 0.06
+local LENS_SINK = 0.02
+local LENS_SURFACE = {
+	material = "Neon",
+	color = { 0.949, 0.961, 0.902 },
+	surface = "detail",
+}
+
+local function unlitTroffer(style: any, detail: any): boolean
+	if detail.id ~= "ceiling_light" then
+		return false
+	end
+	local gx = (style.cellX0 or 0) + detail.cellX - 1
+	local gz = (style.cellZ0 or 0) + detail.cellZ - 1
+	return (gx + gz) % 2 == 0
+end
+
 -- Debug markers (tiles) as before; with a module provider, a detail that has a
 -- bound module is also built for real. Without a provider a non-debug build
 -- emits no detail at all, as before.
@@ -1626,6 +1648,30 @@ local function details(
 				{ originX + detail.x, detail.y or (level - 0.3), originZ + detail.z },
 				material,
 				extra
+			)
+		elseif order ~= nil and unlitTroffer(style, detail) then
+			-- Task 0104: every other lit troffer is a plain fixture, a frame box with an
+			-- emissive lens strip and no SurfaceLight, which keeps the light count down.
+			-- Build only hangs a light on a module clone, so this is two primitives.
+			local dims = found.dims
+			local cx, cz = originX + detail.x, originZ + detail.z
+			add(
+				parts,
+				"detail",
+				"detail:" .. detail.id,
+				{ dims[1], dims[2], dims[3] },
+				{ cx, level - dims[2] / 2, cz },
+				material,
+				{ canCollide = false }
+			)
+			add(
+				parts,
+				"detailLens",
+				"detail:" .. detail.id,
+				{ dims[1] - LENS_INSET, LENS_THICKNESS, dims[3] - LENS_INSET },
+				{ cx, level - dims[2] - LENS_THICKNESS / 2 + LENS_SINK, cz },
+				LENS_SURFACE,
+				{ canCollide = false }
 			)
 		elseif order ~= nil then
 			-- The primitive is only the fallback if the template vanishes after the
