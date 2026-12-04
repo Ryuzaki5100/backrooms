@@ -1,6 +1,6 @@
 """Shared helpers for Noclip Protocol Blender kit modules (ADR 0041).
 
-Run inside Blender (GUI via MCP, or `blender --background --python <module>.py`).
+Run inside Blender (GUI via MCP: build only, no export/save; or `blender --background --python <module>.py`).
 
 Units: 1 Blender unit == 1 Roblox stud. Blender is Z-up, the FBX is exported
 Y-up / -Z forward, so a module's Blender (x, y, z) becomes Roblox (x, z, -y).
@@ -39,6 +39,18 @@ def new_scene():
     return bpy.context.scene
 
 
+def parse_color(value):
+    """Linear RGB 3-tuple from a float list (already linear) or an sRGB hex string
+    ('#F2F5E6' / 'F2F5E6'). Hex is converted sRGB -> linear for node inputs."""
+    if isinstance(value, str):
+        h = value.strip().lstrip("#")
+        if len(h) != 6:
+            raise ValueError("bad hex colour: " + repr(value))
+        chans = [int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4)]
+        return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in chans)
+    return tuple(float(c) for c in value[:3])
+
+
 def get_material(key):
     """Material named by its catalog material key (e.g. 'l0.wall')."""
     mat = bpy.data.materials.get(key)
@@ -50,7 +62,7 @@ def get_material(key):
             entry = json.load(fh)["materials"].get(key)
         if entry:
             node = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-            node.inputs["Base Color"].default_value = (*entry["color"], 1.0)
+            node.inputs["Base Color"].default_value = (*parse_color(entry["color"]), 1.0)
     return mat
 
 
@@ -170,7 +182,15 @@ def report(objs):
 
 
 def export_fbx(module_id, objs):
-    """Export meshes + sockets to assets/exports/<module_id>.fbx (gitignored)."""
+    """Export meshes + sockets to assets/exports/<module_id>.fbx (gitignored).
+
+    Headless only. Under Blender MCP (GUI) this is a no-op returning None: the addon's
+    execution context has no selected_objects and a temp_override retry crashed Blender
+    (task 0085). Export with `blender --background --python <module>.py`.
+    """
+    if not bpy.app.background:
+        print("kit.export_fbx: skipped (GUI/MCP session); export headless")
+        return None
     out_dir = os.path.join(repo_root(), "assets", "exports")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, module_id + ".fbx")
@@ -197,5 +217,10 @@ def export_fbx(module_id, objs):
 
 
 def save_blend(path):
+    """Save the scene. Headless only; skipped in a GUI/MCP session so the user's open
+    file is not re-pointed at the tracked .blend."""
+    if not bpy.app.background:
+        print("kit.save_blend: skipped (GUI/MCP session); save headless")
+        return None
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)
