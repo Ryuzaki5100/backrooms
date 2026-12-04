@@ -552,8 +552,11 @@ H.test("Level 0 through the zone-aware renderer keeps its geometry and material 
 	local fp1337, count1337 = fingerprint(config, 1337, false)
 	H.eq(fp1337, "e2ab74785d7724c2", "seed 1337 geometry")
 	H.eq(count1337, 795, "seed 1337 parts")
-	H.eq((fingerprint(config, 42, true)), "cafbd3f08802dd82", "seed 42 materials")
-	H.eq((fingerprint(config, 1337, true)), "4f0320067a392aac", "seed 1337 materials")
+	-- Task 0100: one uniform wallpaper and a lighter carpet change the wall and carpet
+	-- colours, and wall.pale now maps to l0.wall, so both material fingerprints move.
+	-- The geometry pins above are untouched.
+	H.eq((fingerprint(config, 42, true)), "dce3107be61442a1", "seed 42 materials")
+	H.eq((fingerprint(config, 1337, true)), "f5719f61c26f71e3", "seed 1337 materials")
 
 	local flat = baseConfig()
 	flat.strategy = clone(Level0.strategy)
