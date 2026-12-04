@@ -195,7 +195,13 @@
       "ceiling.damaged": "l0.ceiling_damaged"
     },
     "modules": {
-      "wall.straight": "l0_wall_straight_a"
+      "wall.straight": "l0_wall_straight_a",
+      "column": [
+        "l0_pillar_square_a",
+        "l0_pillar_square_b",
+        "l0_pillar_square_c"
+      ],
+      "detail.ceiling_light": "l0_light_troffer_a"
     },
     "invariants": [
       "wall.straight",

@@ -74,9 +74,35 @@ if catalogDecoded and bindingsDecoded then
 	end
 end
 
--- Problems with `style.modules`: every bound slot must be a kit slot, name an
--- uploaded catalog module of the same slot family, and fit the slot's geometry.
--- A wall module's X length must be one cell and its Z thickness the wall thickness.
+-- Module ids a binding value names: one id or a list of ids.
+local function idsOf(value: any): { any }
+	if type(value) == "table" then
+		return value
+	end
+	return { value }
+end
+
+-- Every `pillarGrid.columnStuds` in the config (default 2): a column module's
+-- footprint must be exactly these.
+local function columnStudsOf(node: any, out: { number }): ()
+	if type(node) ~= "table" then
+		return
+	end
+	for key, value in pairs(node) do
+		if key == "pillarGrid" and type(value) == "table" then
+			table.insert(out, value.columnStuds or 2)
+		end
+		columnStudsOf(value, out)
+	end
+end
+
+-- Problems with `style.modules`. A key is a kit slot, `column` or
+-- `detail.<detailId>`; a value is a module id or a list of ids (task 0086). Every
+-- id must name an uploaded catalog module of the key's family and fit the geometry:
+--   kit slot (`wall.*`)  family wall: X length one cell, Z thickness the wall thickness
+--   `column`             family pillar: footprint == pillarGrid columnStuds, one
+--                        module per height (the renderer picks the variant by height)
+--   `detail.<id>`        family light: <id> must be a declared detail
 local function checkModules(config: any): { string }
 	local errors: { string } = {}
 	local style = config.style
@@ -93,36 +119,74 @@ local function checkModules(config: any): { string }
 	local params = if type(config.strategy) == "table" then config.strategy.params else nil
 	local cell = if type(params) == "table" then params.cell else nil
 	local thickness = style.wallThickness or 1
+	local columnStuds: { number } = {}
+	columnStudsOf(config, columnStuds)
+	local detailIds: { [string]: boolean } = {}
+	for _, detail in ipairs(config.details or {}) do
+		detailIds[detail.id] = true
+	end
 	for _, slot in ipairs(slots) do
-		local at = `$.style.modules.{slot}`
-		local id = modules[slot]
-		local module = uploaded[id]
-		local family = string.match(slot, "^[^.]+")
-		if kit[slot] == nil then
-			table.insert(errors, `{at}: '{slot}' is not a slot of style.kit`)
-		elseif module == nil then
+		local isColumn = slot == "column"
+		local detailId = string.match(slot, "^detail%.(.+)$")
+		local family = if isColumn
+			then "pillar"
+			elseif detailId ~= nil then "light"
+			else string.match(slot, "^[^.]+")
+		local heights: { [number]: string } = {}
+		if not isColumn and detailId == nil and kit[slot] == nil then
+			table.insert(errors, `$.style.modules.{slot}: '{slot}' is not a slot of style.kit`)
+		elseif detailId ~= nil and not detailIds[detailId] then
 			table.insert(
 				errors,
-				`{at}: unknown module '{id}' (not in the catalog, or not uploaded: no assetId in bindings.json)`
+				`$.style.modules.{slot}: '{detailId}' is not a declared detail (config.details)`
 			)
-		elseif module.slot ~= family then
-			table.insert(
-				errors,
-				`{at}: module '{id}' is a {module.slot} module, slot '{slot}' needs {family}`
-			)
-		elseif family == "wall" then
-			local dims = module.dims
-			if cell == nil or dims[1] ~= cell then
+		end
+		for index, id in ipairs(idsOf(modules[slot])) do
+			local at = if type(modules[slot]) == "table"
+				then `$.style.modules.{slot}[{index - 1}]`
+				else `$.style.modules.{slot}`
+			local module = uploaded[id]
+			if module == nil then
 				table.insert(
 					errors,
-					`{at}: module '{id}' length {dims[1]} does not fit one cell ({tostring(cell)})`
+					`{at}: unknown module '{tostring(id)}' (not in the catalog, or not uploaded: no assetId in bindings.json)`
 				)
-			end
-			if dims[3] ~= thickness then
+			elseif module.slot ~= family then
 				table.insert(
 					errors,
-					`{at}: module '{id}' thickness {dims[3]} does not fit the wall thickness {thickness}`
+					`{at}: module '{id}' is a {module.slot} module, slot '{slot}' needs {family}`
 				)
+			elseif family == "wall" then
+				local dims = module.dims
+				if cell == nil or dims[1] ~= cell then
+					table.insert(
+						errors,
+						`{at}: module '{id}' length {dims[1]} does not fit one cell ({tostring(cell)})`
+					)
+				end
+				if dims[3] ~= thickness then
+					table.insert(
+						errors,
+						`{at}: module '{id}' thickness {dims[3]} does not fit the wall thickness {thickness}`
+					)
+				end
+			elseif isColumn then
+				local dims = module.dims
+				for _, studs in ipairs(columnStuds) do
+					if dims[1] ~= studs or dims[3] ~= studs then
+						table.insert(
+							errors,
+							`{at}: module '{id}' footprint {dims[1]}x{dims[3]} is not columnStuds {studs}`
+						)
+					end
+				end
+				if heights[dims[2]] ~= nil then
+					table.insert(
+						errors,
+						`{at}: module '{id}' has the same height {dims[2]} as '{heights[dims[2]]}'`
+					)
+				end
+				heights[dims[2]] = id
 			end
 		end
 	end

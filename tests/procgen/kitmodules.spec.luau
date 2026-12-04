@@ -91,12 +91,35 @@ H.test("level-0 binds wall.straight to an uploaded module that fits a cell", fun
 	local style: any = (Level0 :: any).style
 	H.eq(style.modules["wall.straight"], "l0_wall_straight_a", "binding")
 	for slot, id in pairs(style.modules) do
-		H.ok(style.kit[slot] ~= nil, slot .. " is a kit slot")
+		if slot == "wall.straight" then
+			H.ok(style.kit[slot] ~= nil, slot .. " is a kit slot")
+			local module = (Catalog :: any).modules[id]
+			H.ok(module ~= nil, id .. " is in the Catalog")
+			H.eq(module.dims[1], (Level0 :: any).strategy.params.cell, "length is one cell")
+			H.eq(module.dims[3], style.wallThickness or 1, "thickness is the wall thickness")
+		end
+	end
+end)
+
+H.test("level-0 binds columns by height and the ceiling light to a troffer", function()
+	local style: any = (Level0 :: any).style
+	local heights = {}
+	for _, id in ipairs(style.modules.column) do
 		local module = (Catalog :: any).modules[id]
 		H.ok(module ~= nil, id .. " is in the Catalog")
-		H.eq(module.dims[1], (Level0 :: any).strategy.params.cell, "length is one cell")
-		H.eq(module.dims[3], style.wallThickness or 1, "thickness is the wall thickness")
+		H.eq(module.slot, "pillar", id .. " is a pillar module")
+		H.eq(module.dims[1], 5, id .. " footprint is columnStuds")
+		H.eq(module.dims[3], 5, id .. " footprint is columnStuds")
+		H.eq(heights[module.dims[2]], nil, "one module per height")
+		heights[module.dims[2]] = id
 	end
+	H.eq(heights[12], "l0_pillar_square_a", "12")
+	H.eq(heights[14], "l0_pillar_square_b", "14")
+	H.eq(heights[16], "l0_pillar_square_c", "16")
+	local troffer = (Catalog :: any).modules[style.modules["detail.ceiling_light"]]
+	H.ok(troffer ~= nil, "troffer is in the Catalog")
+	H.eq(troffer.slot, "light", "light module")
+	H.eq(troffer.materialSlots[2].material, "l0.light_lens", "lens material")
 end)
 
 H.test("the level schema takes style.modules as an object", function()
@@ -217,4 +240,148 @@ H.test("a module order wears the slot's surface and is not a template", function
 	H.eq(run.material, "Concrete", "base material")
 	H.eq(run.canCollide, true, "same collision as the primitive")
 	H.eq(run.template, nil, "not a template clone")
+end)
+
+-- Columns (task 0086) -------------------------------------------------------
+
+local function pillar(height: number): any
+	local letter = ({ [12] = "a", [14] = "b", [16] = "c" })[height]
+	return {
+		id = "l0_pillar_square_" .. letter,
+		assetId = "pillar" .. height,
+		dims = { 5, height, 5 },
+	}
+end
+
+-- Offers the pillar variant of the asked height, like KitAssets.moduleFor.
+local function columnProvider(role: string, _zone: string?, height: number?): any
+	if role == "column" and (height == 12 or height == 14 or height == 16) then
+		return pillar(height :: number)
+	end
+	return nil
+end
+
+local function columnLayout(height: number, floorY: number?): any
+	local layout = empty(8, 16)
+	layout.columnStuds = 5
+	for j = 1, 8 do
+		for i = 1, 8 do
+			layout.height[ChunkLayout.index(8, i, j)] = height
+			layout.floorY[ChunkLayout.index(8, i, j)] = floorY or 0
+		end
+	end
+	layout.column[ChunkLayout.index(8, 3, 4)] = true
+	return layout
+end
+
+local function ofKind(parts: { any }, kind: string): { any }
+	local out = {}
+	for _, part in ipairs(parts) do
+		if part.kind == kind then
+			table.insert(out, part)
+		end
+	end
+	return out
+end
+
+H.test("a column orders the pillar variant whose height matches", function()
+	for _, height in ipairs({ 12, 14, 16 }) do
+		local column = ofKind(describe(columnLayout(height, 4), columnProvider), "column")[1]
+		H.ok(column ~= nil and column.module ~= nil, height .. ": module order")
+		H.eq(column.module.id, pillar(height).id, height .. ": variant")
+		H.eq(column.module.position[1], 2 * 16 + 8, "x is the middle of cell column 3")
+		H.eq(column.module.position[2], 4, "y is the floor under the column")
+		H.eq(column.module.position[3], 3 * 16 + 8, "z is the middle of cell row 4")
+		H.eq(column.module.yaw, 0, "no yaw")
+		-- The primitive stays for the fallback.
+		H.eq(column.size[2], height, "primitive height")
+		H.eq(column.position[2], 4 + height / 2, "primitive centre")
+	end
+end)
+
+H.test("a column of an unknown height, or another footprint, keeps its primitive", function()
+	local odd = ofKind(describe(columnLayout(13), columnProvider), "column")
+	H.eq(#odd, 1, "the column is still built")
+	H.eq(odd[1].module, nil, "no variant for 13 studs")
+
+	local thin = columnLayout(12)
+	thin.columnStuds = 2
+	H.eq(ofKind(describe(thin, columnProvider), "column")[1].module, nil, "2-stud column")
+end)
+
+H.test("columns without a provider are unchanged and replace parts one for one", function()
+	local layout = columnLayout(12)
+	local plain = describe(layout)
+	for _, part in ipairs(plain) do
+		H.eq(part.module, nil, "no module order")
+	end
+	H.eq(#describe(layout, columnProvider), #plain, "one MeshPart for one primitive")
+end)
+
+-- Troffer (task 0086) -------------------------------------------------------
+
+local TROFFER = {
+	id = "l0_light_troffer_a",
+	assetId = "troffer",
+	dims = { 2.14, 0.4, 4.3 },
+}
+
+local function lightProvider(role: string, _zone: string?, _height: number?): any
+	if role == "detail.ceiling_light" then
+		return TROFFER
+	end
+	return nil
+end
+
+local function lightLayout(): any
+	local layout = empty(8, 16)
+	layout.floorY[ChunkLayout.index(8, 3, 4)] = 2
+	layout.details = {
+		{ id = "ceiling_light", cellX = 3, cellZ = 4, x = 40, z = 56, y = 11.7 },
+		{ id = "wall_stain", cellX = 5, cellZ = 5, x = 72, z = 72, y = 3 },
+	}
+	return layout
+end
+
+H.test("a ceiling_light detail orders the troffer flush under the ceiling", function()
+	local layout = lightLayout()
+	local lights = ofKind(describe(layout, lightProvider), "detail")
+	H.eq(#lights, 1, "only the bound detail is built outside debug")
+	local order = lights[1].module
+	H.ok(order ~= nil, "module order")
+	H.eq(order.id, TROFFER.id, "id")
+	H.eq(order.position[1], 40, "centred on the detail x")
+	H.eq(order.position[3], 56, "centred on the detail z")
+	H.eq(order.position[2] + TROFFER.dims[2], 2 + 12, "top is the ceiling underside")
+	H.eq(order.yaw, 0, "long axis along world Z")
+	H.eq(lights[1].canCollide, false, "no collision")
+	H.ok(
+		math.abs(lights[1].position[2] - (order.position[2] + TROFFER.dims[2] / 2)) < 1e-9,
+		"fallback box centre"
+	)
+end)
+
+H.test("details stay out of a non-debug build without a provider", function()
+	local layout = lightLayout()
+	H.eq(#ofKind(describe(layout), "detail"), 0, "no provider, no details")
+	H.eq(#ofKind(
+		describe(layout, function()
+			return nil
+		end),
+		"detail"
+	), 0, "a provider with nothing to offer, no details")
+end)
+
+H.test("a debug build keeps every tile and gives the bound one its module", function()
+	local parts = ChunkRenderer.describe(
+		lightLayout(),
+		{ style = { budget = 200 }, moduleFor = lightProvider, debug = true }
+	)
+	local tiles = ofKind(parts, "detail")
+	H.eq(#tiles, 2, "both debug tiles")
+	H.ok(tiles[1].module ~= nil, "the ceiling light tile carries the order")
+	H.eq(tiles[2].module, nil, "wall_stain has no module")
+	local plain = ChunkRenderer.describe(lightLayout(), { style = { budget = 200 }, debug = true })
+	H.eq(#ofKind(plain, "detail"), 2, "same tiles without a provider")
+	H.eq(#parts, #plain, "modules replace tiles one for one")
 end)
