@@ -367,6 +367,37 @@ return {
 				["weight"] = 0.1,
 			},
 		},
+		["wallThickness"] = {
+			["bands"] = {
+				{
+					["max"] = 0.5,
+					["min"] = 0.5,
+					["weight"] = 12,
+				},
+				{
+					["max"] = 1,
+					["min"] = 1,
+					["weight"] = 46,
+				},
+				{
+					["max"] = 1.5,
+					["min"] = 1.5,
+					["weight"] = 18,
+				},
+				{
+					["max"] = 2.5,
+					["min"] = 2.5,
+					["weight"] = 14,
+				},
+				{
+					["max"] = 3.5,
+					["min"] = 3.5,
+					["weight"] = 10,
+				},
+			},
+			["segmentCells"] = 2,
+			["step"] = 0.5,
+		},
 	},
 	["templates"] = {
 		{

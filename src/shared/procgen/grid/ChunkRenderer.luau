@@ -724,6 +724,42 @@ local function faceCeilings(layout: any, axis: string, i: number, j: number): (n
 	return own, ceilingAt(layout, i, j + 1)
 end
 
+-- Perpendicular walls meeting an opening (task 0107). A wall is centred on its face,
+-- so one that meets a doorway or arch at a node reaches half its thickness along
+-- the opening's wall, and a thick one pokes past the jamb or post into the opening.
+-- `reach` is how far the perpendicular walls at each end of the face reach: the
+-- jamb or post is widened to at least that, so the opening edge is flush and no
+-- wall pokes in. Walls are never cut: a cut would leave a hole where the door wall
+-- has no neighbour. Faces outside the chunk are not seen here and reach nothing.
+local function openingReach(
+	layout: any,
+	style: any,
+	axis: string,
+	i: number,
+	j: number
+): (number, number)
+	local n = layout.n
+	local perp = if axis == "S" then "E" else "S"
+	local function at(faces: { { number } }): number
+		local reach = 0
+		for _, face in ipairs(faces) do
+			local fi, fj = face[1], face[2]
+			if fi < 1 or fj < 1 or fi > n or fj > n then
+				continue
+			end
+			local sealed = if perp == "E" then layout.sealedE else layout.sealedS
+			if sealed[idx(layout, fi, fj)] then
+				reach = math.max(reach, faceThickness(style, layout, perp, fi, fj) / 2)
+			end
+		end
+		return reach
+	end
+	if axis == "S" then
+		return at({ { i - 1, j }, { i - 1, j + 1 } }), at({ { i, j }, { i, j + 1 } })
+	end
+	return at({ { i, j - 1 }, { i + 1, j - 1 } }), at({ { i, j }, { i + 1, j } })
+end
+
 -- The primitive boxes of one doorway. `centre` is the face centre at `bottom`
 -- (x, z); `alongX` is true for an S face (the wall runs along X). Offsets are
 -- along the wall; the box thickness is across it.
@@ -735,10 +771,13 @@ local function doorwayBoxes(
 	openHeight: number,
 	cell: number,
 	alongX: boolean,
-	thickness: number
+	thickness: number,
+	reachLow: number,
+	reachHigh: number
 ): { { kind: string, size: { number }, position: { number } } }
 	local jamb = (cell - openWidth) / 2
-	local jambOffset = openWidth / 2 + jamb / 2
+	local jambLow, jambHigh = math.max(jamb, reachLow), math.max(jamb, reachHigh)
+	local openLow, openHigh = -cell / 2 + jambLow, cell / 2 - jambHigh
 	local function box(kind: string, along: number, length: number, low: number, high: number)
 		local height = high - low
 		local x = if alongX then centre[1] + along else centre[1]
@@ -750,12 +789,23 @@ local function doorwayBoxes(
 		}
 	end
 	local boxes = {}
-	if jamb > 0 then
-		table.insert(boxes, box("doorJamb", -jambOffset, jamb, bottom, top))
-		table.insert(boxes, box("doorJamb", jambOffset, jamb, bottom, top))
+	if jambLow > 0 then
+		table.insert(boxes, box("doorJamb", (-cell + jambLow) / 2, jambLow, bottom, top))
+	end
+	if jambHigh > 0 then
+		table.insert(boxes, box("doorJamb", (cell - jambHigh) / 2, jambHigh, bottom, top))
 	end
 	if bottom + openHeight < top then
-		table.insert(boxes, box("doorHeader", 0, openWidth, bottom + openHeight, top))
+		table.insert(
+			boxes,
+			box(
+				"doorHeader",
+				(openLow + openHigh) / 2,
+				openHigh - openLow,
+				bottom + openHeight,
+				top
+			)
+		)
 	end
 	return boxes
 end
@@ -790,7 +840,19 @@ local function doorway(
 	-- a run, not on a frame.
 	local record = baseSurface(style, "wall", i, j)
 	local thickness = faceThickness(style, layout, axis, i, j)
-	local boxes = doorwayBoxes(centre, bottom, top, openWidth, openHeight, cell, alongX, thickness)
+	local reachLow, reachHigh = openingReach(layout, style, axis, i, j)
+	local boxes = doorwayBoxes(
+		centre,
+		bottom,
+		top,
+		openWidth,
+		openHeight,
+		cell,
+		alongX,
+		thickness,
+		reachLow,
+		reachHigh
+	)
 
 	local order: any = nil
 	local moduleFor = style.moduleFor
@@ -803,6 +865,8 @@ local function doorway(
 			and found.dims[3] == thickness
 			and openWidth == openings.width
 			and openHeight == openings.height
+			and reachLow <= (cell - openWidth) / 2
+			and reachHigh <= (cell - openWidth) / 2
 		then
 			order = found
 		end
@@ -868,7 +932,9 @@ local function archBoxes(
 	top: number,
 	cell: number,
 	alongX: boolean,
-	thickness: number
+	thickness: number,
+	reachLow: number,
+	reachHigh: number
 ): { { kind: string, size: { number }, position: { number } } }
 	local function box(
 		kind: string,
@@ -888,11 +954,11 @@ local function archBoxes(
 	end
 	local span = top - bottom
 	local clear = math.min(ARCH_CLEAR_HEIGHT, span)
-	local postOffset = (cell - ARCH_POST) / 2
+	local postLow, postHigh = math.max(ARCH_POST, reachLow), math.max(ARCH_POST, reachHigh)
 	return {
 		box("archWall", 0, cell, thickness, span - clear, clear),
-		box("archPost", -postOffset, ARCH_POST, ARCH_POST, span, 0),
-		box("archPost", postOffset, ARCH_POST, ARCH_POST, span, 0),
+		box("archPost", (-cell + postLow) / 2, postLow, ARCH_POST, span, 0),
+		box("archPost", (cell - postHigh) / 2, postHigh, ARCH_POST, span, 0),
 	}
 end
 
@@ -919,14 +985,35 @@ local function arch(
 		then { originX + (i - 0.5) * cell, bottom, originZ + j * cell }
 		else { originX + i * cell, bottom, originZ + (j - 0.5) * cell }
 	local record = baseSurface(style, "wall", i, j)
-	local boxes =
-		archBoxes(centre, bottom, top, cell, alongX, (faceThickness(style, layout, axis, i, j)))
+	local reachLow, reachHigh = openingReach(layout, style, axis, i, j)
+	local boxes = archBoxes(
+		centre,
+		bottom,
+		top,
+		cell,
+		alongX,
+		faceThickness(style, layout, axis, i, j),
+		reachLow,
+		reachHigh
+	)
 
 	local found: any = nil
 	local moduleFor = style.moduleFor
 	if moduleFor ~= nil then
 		found = moduleFor("arch", zoneKey(style, i, j), top - bottom)
-		if found ~= nil and (found.dims[1] ~= cell or found.dims[2] > top - bottom) then
+		-- An arch module thinner than the segment's wall falls back to the primitive
+		-- boxes (task 0107): it would sit recessed in a thick wall. One as thick or
+		-- thicker stays, a frame proud of the wall as the 1.5 stud arch rows are in a
+		-- 1 stud wall. Modules carry no scale, so none is stretched across the wall.
+		if
+			found ~= nil
+			and (
+				found.dims[1] ~= cell
+				or found.dims[2] > top - bottom
+				or found.dims[3] < faceThickness(style, layout, axis, i, j)
+				or math.max(reachLow, reachHigh) > ARCH_POST
+			)
+		then
 			found = nil
 		end
 	end
@@ -984,7 +1071,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 			local bottom, top = wallSpanE(layout, i, j)
 			local start = j
 			local zone = zoneKey(style, i, j)
-			local thickness, segment = faceThickness(style, layout, "E", i, j)
+			local thickness = faceThickness(style, layout, "E", i, j)
 			while j + 1 <= n do
 				local nextIndex = idx(layout, i, j + 1)
 				if
@@ -1000,7 +1087,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				if nextBottom ~= bottom or nextTop ~= top or zoneKey(style, i, j + 1) ~= zone then
 					break
 				end
-				if select(2, faceThickness(style, layout, "E", i, j + 1)) ~= segment then
+				if (faceThickness(style, layout, "E", i, j + 1)) ~= thickness then
 					break
 				end
 				j += 1
@@ -1062,7 +1149,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 			local bottom, top = wallSpanS(layout, i, j)
 			local start = i
 			local zone = zoneKey(style, i, j)
-			local thickness, segment = faceThickness(style, layout, "S", i, j)
+			local thickness = faceThickness(style, layout, "S", i, j)
 			while i + 1 <= n do
 				local nextIndex = idx(layout, i + 1, j)
 				if
@@ -1078,7 +1165,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				if nextBottom ~= bottom or nextTop ~= top or zoneKey(style, i + 1, j) ~= zone then
 					break
 				end
-				if select(2, faceThickness(style, layout, "S", i + 1, j)) ~= segment then
+				if (faceThickness(style, layout, "S", i + 1, j)) ~= thickness then
 					break
 				end
 				i += 1
@@ -1159,7 +1246,7 @@ local function soffits(
 			local low, high = math.min(own, other), math.max(own, other)
 			local start = j
 			local zone = zoneKey(style, i, j)
-			local thickness, segment = faceThickness(style, layout, "E", i, j)
+			local thickness = faceThickness(style, layout, "E", i, j)
 			while j + 1 <= n do
 				local nextOwn, nextOther = ceilE(i, j + 1)
 				local nextIndex = idx(layout, i, j + 1)
@@ -1173,7 +1260,7 @@ local function soffits(
 					or math.min(nextOwn, nextOther) ~= low
 					or math.max(nextOwn, nextOther) ~= high
 					or zoneKey(style, i, j + 1) ~= zone
-					or select(2, faceThickness(style, layout, "E", i, j + 1)) ~= segment
+					or (faceThickness(style, layout, "E", i, j + 1)) ~= thickness
 				then
 					break
 				end
@@ -1210,7 +1297,7 @@ local function soffits(
 			local low, high = math.min(own, other), math.max(own, other)
 			local start = i
 			local zone = zoneKey(style, i, j)
-			local thickness, segment = faceThickness(style, layout, "S", i, j)
+			local thickness = faceThickness(style, layout, "S", i, j)
 			while i + 1 <= n do
 				local nextOwn, nextOther = ceilS(i + 1, j)
 				local nextIndex = idx(layout, i + 1, j)
@@ -1224,7 +1311,7 @@ local function soffits(
 					or math.min(nextOwn, nextOther) ~= low
 					or math.max(nextOwn, nextOther) ~= high
 					or zoneKey(style, i + 1, j) ~= zone
-					or select(2, faceThickness(style, layout, "S", i + 1, j)) ~= segment
+					or (faceThickness(style, layout, "S", i + 1, j)) ~= thickness
 				then
 					break
 				end
@@ -1308,7 +1395,7 @@ local function hangWalls(
 			local hangBottom = top - depth
 			local start = j
 			local zone = zoneKey(style, i, j)
-			local thickness, segment = faceThickness(style, layout, "E", i, j)
+			local thickness = faceThickness(style, layout, "E", i, j)
 			while j + 1 <= n do
 				local nextIndex = idx(layout, i, j + 1)
 				if
@@ -1323,7 +1410,7 @@ local function hangWalls(
 					nextTop - depth ~= hangBottom
 					or nextTop ~= top
 					or zoneKey(style, i, j + 1) ~= zone
-					or select(2, faceThickness(style, layout, "E", i, j + 1)) ~= segment
+					or (faceThickness(style, layout, "E", i, j + 1)) ~= thickness
 				then
 					break
 				end
@@ -1356,7 +1443,7 @@ local function hangWalls(
 			local hangBottom = top - depth
 			local start = i
 			local zone = zoneKey(style, i, j)
-			local thickness, segment = faceThickness(style, layout, "S", i, j)
+			local thickness = faceThickness(style, layout, "S", i, j)
 			while i + 1 <= n do
 				local nextIndex = idx(layout, i + 1, j)
 				if
@@ -1371,7 +1458,7 @@ local function hangWalls(
 					nextTop - depth ~= hangBottom
 					or nextTop ~= top
 					or zoneKey(style, i + 1, j) ~= zone
-					or select(2, faceThickness(style, layout, "S", i + 1, j)) ~= segment
+					or (faceThickness(style, layout, "S", i + 1, j)) ~= thickness
 				then
 					break
 				end

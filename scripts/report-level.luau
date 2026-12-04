@@ -47,6 +47,7 @@ local zoneSurfaces: { [string]: any } = {}
 local renderOptions = {
 	style = {
 		wallThickness = (style.wallThickness or 1),
+		thicknessSeed = seed,
 		budget = ((config.render or {}).budget or {}).parts or 8000,
 		materials = style.materials,
 	},
@@ -106,6 +107,7 @@ local metrics = Metrics.compute(make, layouts, {
 		size.studs
 	),
 	wallThickness = style.wallThickness or 1,
+	thicknessSeed = seed,
 })
 
 local lap, diagonal = World.crossing(size, config.world.walkSpeed or 16)

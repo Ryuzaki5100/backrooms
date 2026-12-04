@@ -87,6 +87,25 @@ H.test("Catalog holds exactly the uploaded modules, from catalog.json and bindin
 	H.eq((Catalog :: any).modules.l0_wall_straight_a.assetId, WALL_ASSET_ID, "the L0 wall asset")
 end)
 
+-- The module thickness is the heaviest band's (a distribution stands in only where
+-- its segment matches, task 0107), or the number.
+local function baseThickness(style: any): number
+	local value = style.wallThickness
+	if type(value) == "number" then
+		return value
+	end
+	if type(value) ~= "table" then
+		return 1
+	end
+	local best, weight = 1, 0
+	for _, band in ipairs(value.bands or {}) do
+		if (band.weight or 1) > weight then
+			best, weight = band.min, band.weight or 1
+		end
+	end
+	return best
+end
+
 H.test("level-0 binds wall.straight to an uploaded module that fits a cell", function()
 	local style: any = (Level0 :: any).style
 	H.eq(style.modules["wall.straight"], "l0_wall_straight_a", "binding")
@@ -96,7 +115,7 @@ H.test("level-0 binds wall.straight to an uploaded module that fits a cell", fun
 			local module = (Catalog :: any).modules[id]
 			H.ok(module ~= nil, id .. " is in the Catalog")
 			H.eq(module.dims[1], (Level0 :: any).strategy.params.cell, "length is one cell")
-			H.eq(module.dims[3], style.wallThickness or 1, "thickness is the wall thickness")
+			H.eq(module.dims[3], baseThickness(style), "thickness is the wall thickness")
 		end
 	end
 end)
@@ -133,7 +152,7 @@ H.test("level-0 binds doorway to a, b, c: one per height, a cell wide, the openi
 		H.ok(module ~= nil, id .. " is in the Catalog")
 		H.eq(module.slot, "wall", id .. " is a wall-family module")
 		H.eq(module.dims[1], cell, id .. " is one cell long")
-		H.eq(module.dims[3], style.wallThickness or 1, id .. " is wall thickness thick")
+		H.eq(module.dims[3], baseThickness(style), id .. " is wall thickness thick")
 		H.ok(openings.width < module.dims[1], id .. " is wider than the opening")
 		H.ok(openings.height < module.dims[2], id .. " is taller than the opening")
 		H.eq(heights[module.dims[2]], nil, "one module per height")

@@ -63,6 +63,53 @@ local function validateThickness(value: any): { string }
 	return errors
 end
 
+-- The thickest a wall of this style gets (a number, a range or the heaviest band).
+local function thickest(value: any): number?
+	if type(value) == "number" then
+		return value
+	end
+	if type(value) ~= "table" then
+		return nil
+	end
+	local top: number? = nil
+	local function take(candidate: any)
+		if type(candidate) == "number" and (top == nil or candidate > top) then
+			top = candidate
+		end
+	end
+	if value.bands == nil then
+		take(value.max)
+	else
+		for _, band in ipairs(value.bands) do
+			take(band.max or band.min)
+		end
+	end
+	return top
+end
+
+-- Two opposing walls of the thickest band leave `cell - thickest` clear between them
+-- (task 0107): under MIN_CLEAR studs a cell pinches shut for a character.
+local MIN_CLEAR = 4
+local DEFAULT_CELL = 16
+
+local function validateClear(level: any): { string }
+	local value = (level.style or {}).wallThickness
+	local top = thickest(value)
+	if top == nil then
+		return {}
+	end
+	local params = if type(level.strategy) == "table" then level.strategy.params else nil
+	local cell = if type(params) == "table" and type(params.cell) == "number"
+		then params.cell
+		else DEFAULT_CELL
+	if cell - top < MIN_CLEAR then
+		return {
+			`style.wallThickness: the thickest band ({top}) leaves {cell - top} studs clear in a {cell} stud cell, under {MIN_CLEAR}`,
+		}
+	end
+	return {}
+end
+
 return {
 	id = "style",
 	owns = {
@@ -81,6 +128,9 @@ return {
 	validate = function(_section: any, level: any): { string }
 		local errors = Surfaces.validateKit(level)
 		for _, message in ipairs(validateThickness((level.style or {}).wallThickness)) do
+			table.insert(errors, message)
+		end
+		for _, message in ipairs(validateClear(level)) do
 			table.insert(errors, message)
 		end
 		return errors
