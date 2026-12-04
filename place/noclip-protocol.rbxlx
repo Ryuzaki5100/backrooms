@@ -45957,7 +45957,7 @@ OjI=]]></BinaryString>
 				<token name="AlphaMode">3</token>
 				<token name="BaseMaterial">2305</token>
 				<Content name="ColorMapContent">
-					<uri>rbxassetid://123308726424418</uri>
+					<uri>rbxassetid://95905282138982</uri>
 				</Content>
 				<PhysicalProperties name="CustomPhysicalProperties">
 					<CustomPhysics>false</CustomPhysics>
@@ -45976,14 +45976,14 @@ OjI=]]></BinaryString>
 					<null></null>
 				</Content>
 				<Content name="NormalMapContent">
-					<uri>rbxassetid://80116178062427</uri>
+					<uri>rbxassetid://126792782468712</uri>
 				</Content>
 				<Content name="RoughnessMapContent">
-					<uri>rbxassetid://100550968974007</uri>
+					<uri>rbxassetid://71326229513701</uri>
 				</Content>
 				<float name="StudsPerTile">6</float>
 				<Content name="TexturePackContent">
-					<uri>rbxassetid://72748038121379</uri>
+					<null></null>
 				</Content>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -46001,7 +46001,7 @@ OjI=]]></BinaryString>
 				<token name="AlphaMode">3</token>
 				<token name="BaseMaterial">2305</token>
 				<Content name="ColorMapContent">
-					<uri>rbxassetid://104397635060120</uri>
+					<uri>rbxassetid://109345179912304</uri>
 				</Content>
 				<PhysicalProperties name="CustomPhysicalProperties">
 					<CustomPhysics>false</CustomPhysics>
@@ -46020,14 +46020,14 @@ OjI=]]></BinaryString>
 					<null></null>
 				</Content>
 				<Content name="NormalMapContent">
-					<uri>rbxassetid://80116178062427</uri>
+					<uri>rbxassetid://126792782468712</uri>
 				</Content>
 				<Content name="RoughnessMapContent">
-					<uri>rbxassetid://109231726247265</uri>
+					<uri>rbxassetid://71326229513701</uri>
 				</Content>
 				<float name="StudsPerTile">6</float>
 				<Content name="TexturePackContent">
-					<uri>rbxassetid://120768066574163</uri>
+					<null></null>
 				</Content>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -46089,7 +46089,7 @@ OjI=]]></BinaryString>
 				<token name="AlphaMode">3</token>
 				<token name="BaseMaterial">816</token>
 				<Content name="ColorMapContent">
-					<uri>rbxassetid://104121941169053</uri>
+					<uri>rbxassetid://90404462713986</uri>
 				</Content>
 				<PhysicalProperties name="CustomPhysicalProperties">
 					<CustomPhysics>false</CustomPhysics>
@@ -46105,13 +46105,13 @@ OjI=]]></BinaryString>
 				</Color3>
 				<token name="MaterialPattern">0</token>
 				<Content name="MetalnessMapContent">
-					<uri>rbxassetid://76095111519709</uri>
+					<null></null>
 				</Content>
 				<Content name="NormalMapContent">
-					<uri>rbxassetid://111406610196940</uri>
+					<uri>rbxassetid://119879442796476</uri>
 				</Content>
 				<Content name="RoughnessMapContent">
-					<uri>rbxassetid://78248192846775</uri>
+					<uri>rbxassetid://93058114458850</uri>
 				</Content>
 				<float name="StudsPerTile">10</float>
 				<Content name="TexturePackContent">
@@ -46177,7 +46177,7 @@ OjI=]]></BinaryString>
 				<token name="AlphaMode">3</token>
 				<token name="BaseMaterial">816</token>
 				<Content name="ColorMapContent">
-					<uri>rbxassetid://104121941169053</uri>
+					<uri>rbxassetid://90404462713986</uri>
 				</Content>
 				<PhysicalProperties name="CustomPhysicalProperties">
 					<CustomPhysics>false</CustomPhysics>
@@ -46193,13 +46193,13 @@ OjI=]]></BinaryString>
 				</Color3>
 				<token name="MaterialPattern">0</token>
 				<Content name="MetalnessMapContent">
-					<uri>rbxassetid://76095111519709</uri>
+					<null></null>
 				</Content>
 				<Content name="NormalMapContent">
-					<uri>rbxassetid://111406610196940</uri>
+					<uri>rbxassetid://119879442796476</uri>
 				</Content>
 				<Content name="RoughnessMapContent">
-					<uri>rbxassetid://78248192846775</uri>
+					<uri>rbxassetid://93058114458850</uri>
 				</Content>
 				<float name="StudsPerTile">10</float>
 				<Content name="TexturePackContent">
