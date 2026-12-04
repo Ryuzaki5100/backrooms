@@ -4,8 +4,97 @@
 -- Do not edit by hand: edit the JSON and run `lune run scripts/gen-config.luau`.
 return {
 	["modules"] = {
+		["l0_arch_row_a"] = {
+			["assetId"] = "118241116570581",
+			["dims"] = {
+				16,
+				9,
+				1.5,
+			},
+			["id"] = "l0_arch_row_a",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.wall",
+					["slot"] = "surface",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "arch",
+		},
+		["l0_light_troffer_a"] = {
+			["assetId"] = "95555317795291",
+			["dims"] = {
+				2.14,
+				0.4,
+				4.3,
+			},
+			["id"] = "l0_light_troffer_a",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.ceiling",
+					["slot"] = "frame",
+				},
+				{
+					["material"] = "l0.ceiling",
+					["slot"] = "lens",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "light",
+		},
+		["l0_pillar_square_a"] = {
+			["assetId"] = "108585478161332",
+			["dims"] = {
+				5,
+				12,
+				5,
+			},
+			["id"] = "l0_pillar_square_a",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.wall",
+					["slot"] = "surface",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "pillar",
+		},
+		["l0_wall_corner_a"] = {
+			["assetId"] = "120079188345906",
+			["dims"] = {
+				8,
+				12,
+				8,
+			},
+			["id"] = "l0_wall_corner_a",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.wall",
+					["slot"] = "surface",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "wall",
+		},
+		["l0_wall_doorway_a"] = {
+			["assetId"] = "127137962433245",
+			["dims"] = {
+				16,
+				12,
+				1,
+			},
+			["id"] = "l0_wall_doorway_a",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.wall",
+					["slot"] = "surface",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "wall",
+		},
 		["l0_wall_straight_a"] = {
-			["assetId"] = "80850133682659",
+			["assetId"] = "85894840277139",
 			["dims"] = {
 				16,
 				12,
