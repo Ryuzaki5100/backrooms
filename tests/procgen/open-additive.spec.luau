@@ -495,9 +495,11 @@ H.test("pinned Level 0 fingerprint (templates clear their footprint)", function(
 
 	local fp42, count42 = partFingerprint(config, 42)
 	-- Task 0094 (Arches zone on): seed 42 has an arch chunk, 877 -> 958 parts and
-	-- c53902adf1cd9d87 -> 891f2626eaad1674. Seed 1337 has none in this 3x3 world.
-	H.eq(fp42, "891f2626eaad1674", "seed 42 fingerprint")
-	H.eq(count42, 958, "seed 42 part count")
+	-- c53902adf1cd9d87 -> 891f2626eaad1674. Task 0102 (always-walkable arches, raised
+	-- huge-arch ceiling): 958 -> 945 parts, -> da42d18378f6190d; flat -> ce00346714d756c1.
+	-- Seed 1337 has none in this 3x3 world.
+	H.eq(fp42, "da42d18378f6190d", "seed 42 fingerprint")
+	H.eq(count42, 945, "seed 42 part count")
 
 	local fp1337, count1337 = partFingerprint(config, 1337)
 	H.eq(fp1337, "e2ab74785d7724c2", "seed 1337 fingerprint")
@@ -515,9 +517,10 @@ H.test("flat Level 0 (terrain off) keeps the pre-terrain pins", function()
 	config.strategy.params.terrain.rampChance = 0
 
 	local fp42, count42 = partFingerprint(config, 42)
-	-- Task 0094: the same arch chunk, 803 -> 886 parts (arch faces are on at terrain 0 too).
-	H.eq(fp42, "712d9ad29dd47bf8", "seed 42 fingerprint")
-	H.eq(count42, 886, "seed 42 part count (doorways 0093, arches 0094)")
+	-- Task 0094: the same arch chunk, 803 -> 886 parts (arch faces are on at terrain 0 too);
+	-- task 0102 (walkable arches, raised huge-arch ceiling) moves it to 876.
+	H.eq(fp42, "ce00346714d756c1", "seed 42 fingerprint")
+	H.eq(count42, 876, "seed 42 part count (doorways 0093, arches 0094, 0102)")
 
 	local fp1337, count1337 = partFingerprint(config, 1337)
 	H.eq(fp1337, "445c9222ef834690", "seed 1337 fingerprint")

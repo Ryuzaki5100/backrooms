@@ -330,8 +330,8 @@ H.test("framework: an extra no-op generate system leaves both pins unchanged", f
 	local fp42, count42 = pinFingerprint(42, noop)
 	-- Re-pinned for task 0094: seed 42 gains an arch chunk (the Arches zone is on in
 	-- the shipped Level 0). Seed 1337 draws no arch zone in this 3x3 world: unmoved.
-	H.eq(fp42, "891f2626eaad1674", "seed 42 fingerprint")
-	H.eq(count42, 958, "seed 42 part count")
+	H.eq(fp42, "da42d18378f6190d", "seed 42 fingerprint")
+	H.eq(count42, 945, "seed 42 part count")
 	local fp1337, count1337 = pinFingerprint(1337, noop)
 	H.eq(fp1337, "e2ab74785d7724c2", "seed 1337 fingerprint")
 	H.eq(count1337, 795, "seed 1337 part count")
