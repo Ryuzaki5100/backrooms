@@ -561,8 +561,10 @@ local function wallSpanS(layout: any, i: number, j: number): (number, number)
 	return math.min(floorA, floorB), math.max(ceilA, ceilB)
 end
 
--- Kit modules (ADR 0041 D116). `options.moduleFor(role, zoneId)` returns the
--- module bound to the slot the role resolves to ({ id, assetId, dims }) or nil.
+-- Kit modules (ADR 0041 D116). `options.moduleFor(role, zoneId, height?)` returns
+-- the module bound to the slot the role resolves to ({ id, assetId, dims }) or nil.
+-- Roles: "wall"; "column" (with the column height: the variant of that height);
+-- "detail.<id>" (a ceiling fixture such as detail.ceiling_light).
 -- Without it, nothing here runs and the output is byte-identical to before.
 --
 -- A module stands in for a run only when the run is exactly the module's shape:
@@ -606,6 +608,48 @@ local function moduleOrder(
 			assetId = found.assetId,
 			position = { position[1], bottom, position[3] },
 			yaw = if alongX then 0 else 90,
+		},
+	}
+end
+
+-- The plain, un-varied record of `role` at a cell: what a module may stand in for.
+local function baseSurface(style: any, role: string, i: number, j: number): any
+	local zoned = style.zoned
+	return if zoned == nil then style.surfaces[role] else zoned.surfaces(zoned.at(i, j))[role]
+end
+
+-- A pillar module for a column (task 0086): `moduleFor("column", zone, height)`
+-- offers the variant whose height is the column's. It stands in only when the
+-- footprint is the module's, the height matches and the surface is the plain
+-- base record (a kit variant keeps its primitive). Pivot: floor centre, no yaw.
+-- One MeshPart replaces one primitive, so part counts are unchanged.
+local function columnOrder(
+	style: any,
+	i: number,
+	j: number,
+	record: any,
+	col: number,
+	height: number,
+	position: { number }
+): any?
+	local moduleFor = style.moduleFor
+	if moduleFor == nil or record ~= baseSurface(style, "column", i, j) then
+		return nil
+	end
+	local found = moduleFor("column", zoneKey(style, i, j), height)
+	if found == nil then
+		return nil
+	end
+	local dims = found.dims
+	if dims[1] ~= col or dims[3] ~= col or dims[2] ~= height then
+		return nil
+	end
+	return {
+		module = {
+			id = found.id,
+			assetId = found.assetId,
+			position = { position[1], position[2] - height / 2, position[3] },
+			yaw = 0,
 		},
 	}
 end
@@ -870,11 +914,21 @@ local function columns(
 			if layout.column[index] and not layout.templateCell[index] then
 				local level = floorAt(layout, i, j)
 				local height = layout.height[index]
-				add(parts, "column", ownerOf(layout), { col, height, col }, {
+				local position = {
 					originX + (i - 0.5) * cell,
 					level + height / 2,
 					originZ + (j - 0.5) * cell,
-				}, surf(style, "column", i, j, 8))
+				}
+				local record = surf(style, "column", i, j, 8)
+				add(
+					parts,
+					"column",
+					ownerOf(layout),
+					{ col, height, col },
+					position,
+					record,
+					columnOrder(style, i, j, record, col, height, position)
+				)
 			end
 		end
 	end
@@ -1158,25 +1212,84 @@ local function perimeter(
 	end
 end
 
+-- Troffer modules (task 0086): a `ceiling_light` detail is a flush ceiling
+-- fixture. `moduleFor("detail.<id>", zone)` offers the module bound to it; the
+-- module is centred on the detail's cell position with its top on the ceiling
+-- underside, its long axis along world Z (yaw 0) so every fixture reads alike.
+local function detailOrder(
+	layout: any,
+	originX: number,
+	originZ: number,
+	detail: any,
+	style: any
+): (any?, any?)
+	local moduleFor = style.moduleFor
+	if moduleFor == nil then
+		return nil, nil
+	end
+	local found = moduleFor("detail." .. detail.id, zoneKey(style, detail.cellX, detail.cellZ))
+	if found == nil then
+		return nil, nil
+	end
+	local ceiling = ceilingAt(layout, detail.cellX, detail.cellZ)
+	return found,
+		{
+			module = {
+				id = found.id,
+				assetId = found.assetId,
+				position = { originX + detail.x, ceiling - found.dims[2], originZ + detail.z },
+				yaw = 0,
+			},
+		}
+end
+
+-- Debug markers (tiles) as before; with a module provider, a detail that has a
+-- bound module is also built for real. Without a provider a non-debug build
+-- emits no detail at all, as before.
 local function details(
 	parts: { Part },
 	layout: any,
 	originX: number,
 	originZ: number,
-	style: any
+	style: any,
+	debug: boolean
 ): ()
+	if not debug and style.moduleFor == nil then
+		return
+	end
 	for _, detail in ipairs(layout.details) do
 		local index = idx(layout, detail.cellX, detail.cellZ)
 		local level = (layout.floorY[index] or 0) + layout.height[index]
-		add(
-			parts,
-			"detail",
-			"detail:" .. detail.id,
-			{ 2, 0.2, 2 },
-			{ originX + detail.x, detail.y or (level - 0.3), originZ + detail.z },
-			surf(style, "ceiling", detail.cellX, detail.cellZ, 15),
-			{ canCollide = false }
-		)
+		local found, order = detailOrder(layout, originX, originZ, detail, style)
+		local material = surf(style, "ceiling", detail.cellX, detail.cellZ, 15)
+		if debug then
+			local extra: any = { canCollide = false }
+			if order ~= nil then
+				extra.module = order.module
+			end
+			add(
+				parts,
+				"detail",
+				"detail:" .. detail.id,
+				{ 2, 0.2, 2 },
+				{ originX + detail.x, detail.y or (level - 0.3), originZ + detail.z },
+				material,
+				extra
+			)
+		elseif order ~= nil then
+			-- The primitive is only the fallback if the template vanishes after the
+			-- provider offered it: a box of the module's size under the ceiling.
+			local dims = found.dims
+			add(
+				parts,
+				"detail",
+				"detail:" .. detail.id,
+				{ dims[1], dims[2], dims[3] },
+				{ originX + detail.x, level - dims[2] / 2, originZ + detail.z },
+				material,
+				{ canCollide = false, module = order.module }
+			)
+		end
 	end
 end
 
@@ -1327,8 +1440,8 @@ function ChunkRenderer.describe(layout: any, options: any?): { Part }
 	if options ~= nil and options.enclosure == "perimeter" then
 		perimeter(parts, layout, originX, originZ, style, options.worldChunks, base, top)
 	end
+	details(parts, layout, originX, originZ, style, debug)
 	if debug then
-		details(parts, layout, originX, originZ, style)
 		templateMarkers(parts, layout, originX, originZ, style)
 	end
 

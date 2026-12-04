@@ -1,12 +1,18 @@
 --!strict
 
 -- Runtime kit modules (ADR 0041 D116, ADR 0040 D104): the uploaded catalog
--- MeshParts a level binds to kit slots with `style.modules`.
+-- modules a level binds with `style.modules`.
+--
+-- Binding keys (task 0086): a kit slot (`wall.straight`, resolved through
+-- `style.surfaces`), `column` (a pillar; a list of ids picks the variant whose
+-- height equals the column's) or `detail.<detailId>` (a ceiling fixture, e.g.
+-- `detail.ceiling_light`). A value is a module id or a list of ids.
 --
 -- `load` runs once at boot, before the first chunk renders. It fetches every
--- bound asset with InsertService:LoadAsset on the server, keeps the first
--- MeshPart of each as a template in `ServerStorage.Assets.KitModules` (never in
--- Workspace), and gives up after a timeout. A module that fails to load is
+-- bound asset with InsertService:LoadAsset on the server, keeps a template of
+-- each in `ServerStorage.Assets.KitModules` (never in Workspace): the MeshPart
+-- itself for a one-mesh module, a Model of all its MeshParts for a multi-part one
+-- (the troffer: frame + lens). It gives up after a timeout. A module that fails to load is
 -- warned about once and simply absent: `moduleFor` does not offer it, so the
 -- renderer keeps primitives for that slot, and `Build` falls back to the
 -- primitive for any order whose template is missing. Boot is never blocked past
@@ -21,6 +27,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = ReplicatedStorage:WaitForChild("Config")
 local Catalog = require(Config:WaitForChild("assets"):WaitForChild("Catalog")) :: any
+local Materials = require(Config:WaitForChild("assets"):WaitForChild("Materials")) :: any
 local Surfaces = require(
 	ReplicatedStorage:WaitForChild("Procgen")
 		:WaitForChild("level")
@@ -36,9 +43,15 @@ local FOLDER_NAME = "KitModules"
 -- wrong scale (kb fbx-scale-100x) and is not used.
 local DIM_TOLERANCE = 0.05
 
-export type Module = { id: string, assetId: string, dims: { number } }
+export type Module = {
+	id: string,
+	assetId: string,
+	dims: { number },
+	materialSlots: { { slot: string, material: string } },
+}
 
-local templates: { [string]: MeshPart } = {}
+-- A MeshPart (one-mesh module) or a Model of MeshParts (multi-part module).
+local templates: { [string]: Instance } = {}
 local loaded: { [string]: Module } = {}
 local warned: { [string]: boolean } = {}
 -- Set once `load` returns: a load that finishes after the timeout is discarded.
@@ -67,48 +80,129 @@ local function container(): Folder
 	return folder :: Folder
 end
 
--- The first MeshPart of a LoadAsset result, made safe to clone as a wall: the
--- slot's MaterialVariant must be what shows, so any baked appearance goes, and
--- the pivot is moved to the floor centre the catalog promises.
-local function extract(model: Instance, entry: Module): MeshPart?
-	local mesh: MeshPart? = nil
-	for _, descendant in ipairs(model:GetDescendants()) do
-		if descendant:IsA("MeshPart") then
-			mesh = descendant
-			break
+-- Parts named *lens* are the emissive face of a light module: their look comes
+-- from the catalog's lens material (Materials library), not from the slot's
+-- surface, and `Build` hangs the SurfaceLight on them.
+local function isLens(mesh: MeshPart): boolean
+	return string.find(string.lower(mesh.Name), "lens", 1, true) ~= nil
+end
+
+local function colorOf(value: any): Color3?
+	if type(value) == "string" then
+		local ok, color = pcall(Color3.fromHex, value)
+		return if ok then color else nil
+	elseif type(value) == "table" and #value == 3 then
+		return Color3.new(value[1], value[2], value[3])
+	end
+	return nil
+end
+
+-- Make one cloned MeshPart safe to place: the slot's MaterialVariant must be what
+-- shows, so any baked appearance goes. A lens takes the catalog's lens material.
+local function prepare(part: MeshPart, entry: Module): ()
+	for _, child in ipairs(part:GetChildren()) do
+		if child:IsA("SurfaceAppearance") then
+			child:Destroy()
 		end
 	end
-	if mesh == nil then
+	part.TextureID = ""
+	part.Anchored = true
+	if isLens(part) then
+		part:SetAttribute("noclipLens", true)
+		local record = nil
+		for _, slot in ipairs(entry.materialSlots) do
+			if slot.slot == "lens" then
+				record = Materials[slot.material]
+				break
+			end
+		end
+		if record ~= nil then
+			local ok, material = pcall(function()
+				return Enum.Material[record.base]
+			end)
+			if ok and material ~= nil then
+				part.Material = material
+			end
+			local color = colorOf(record.color)
+			if color ~= nil then
+				part.Color = color
+			end
+		end
+	end
+end
+
+-- The template of a LoadAsset result, made safe to clone, or nil when it has no
+-- MeshPart. Catalog dims are authoritative (a bounding box off by more than the
+-- tolerance is rejected). The pivot is the floor centre the catalog promises.
+-- One MeshPart stays a MeshPart (walls, pillars); several become a Model.
+local function extract(model: Instance, entry: Module): Instance?
+	local meshes: { MeshPart } = {}
+	for _, descendant in ipairs(model:GetDescendants()) do
+		if descendant:IsA("MeshPart") then
+			table.insert(meshes, descendant)
+		end
+	end
+	if #meshes == 0 then
 		return nil
 	end
+
+	local result: Instance
+	local size: Vector3
+	if #meshes == 1 then
+		local template = meshes[1]:Clone()
+		prepare(template, entry)
+		-- A MeshPart's CFrame is the centre of its bounding box.
+		template.PivotOffset = CFrame.new(0, -template.Size.Y / 2, 0)
+		size = template.Size
+		result = template
+	else
+		local group = Instance.new("Model")
+		for _, mesh in ipairs(meshes) do
+			local copy = mesh:Clone()
+			prepare(copy, entry)
+			copy.Parent = group
+		end
+		local box, extents = group:GetBoundingBox()
+		-- Bottom centre of the bounding box, as for a single MeshPart.
+		group.WorldPivot = CFrame.new(box.X, box.Y - extents.Y / 2, box.Z)
+		size = extents
+		result = group
+	end
 	for i, expected in ipairs(entry.dims) do
-		local actual = (mesh.Size :: any)[({ "X", "Y", "Z" })[i]]
+		local actual = (size :: any)[({ "X", "Y", "Z" })[i]]
 		if math.abs(actual - expected) > DIM_TOLERANCE then
 			warnOnce(
 				entry.id .. ":dims",
 				string.format(
 					"%s is %s studs, catalog says %s: not used",
 					entry.id,
-					tostring(mesh.Size),
+					tostring(size),
 					table.concat(entry.dims :: any, "x")
 				)
 			)
+			result:Destroy()
 			return nil
 		end
 	end
-	local template = mesh:Clone()
-	for _, child in ipairs(template:GetChildren()) do
-		if child:IsA("SurfaceAppearance") then
-			child:Destroy()
+	result.Name = entry.id
+	result:SetAttribute("noclipModule", entry.id)
+	return result
+end
+
+-- Module ids a binding value names: one id or a list of ids.
+local function idsOf(value: any): { string }
+	if type(value) == "string" then
+		return { value }
+	elseif type(value) == "table" then
+		local out: { string } = {}
+		for _, item in ipairs(value) do
+			if type(item) == "string" then
+				table.insert(out, item)
+			end
 		end
+		return out
 	end
-	template.TextureID = ""
-	template.Anchored = true
-	-- A MeshPart's CFrame is the centre of its bounding box.
-	template.PivotOffset = CFrame.new(0, -template.Size.Y / 2, 0)
-	template.Name = entry.id
-	template:SetAttribute("noclipModule", entry.id)
-	return template
+	return {}
 end
 
 -- Loads every module the level binds; returns how many are usable. Blocks until
@@ -119,9 +213,11 @@ function KitAssets.load(level: any, timeout: number?): number
 		then style.modules
 		else {}
 	local ids: { string } = {}
-	for _, moduleId in pairs(bound) do
-		if loaded[moduleId] == nil and not table.find(ids, moduleId) then
-			table.insert(ids, moduleId)
+	for _, value in pairs(bound) do
+		for _, moduleId in ipairs(idsOf(value)) do
+			if loaded[moduleId] == nil and not table.find(ids, moduleId) then
+				table.insert(ids, moduleId)
+			end
 		end
 	end
 	table.sort(ids)
@@ -135,7 +231,12 @@ function KitAssets.load(level: any, timeout: number?): number
 			pending -= 1
 			continue
 		end
-		local entry: Module = { id = def.id, assetId = def.assetId, dims = def.dims }
+		local entry: Module = {
+			id = def.id,
+			assetId = def.assetId,
+			dims = def.dims,
+			materialSlots = def.materialSlots or {},
+		}
 		task.spawn(function()
 			local ok, result = pcall(function()
 				return InsertService:LoadAsset(tonumber(entry.assetId) :: number)
@@ -168,8 +269,8 @@ function KitAssets.load(level: any, timeout: number?): number
 						`{moduleId} finished after the timeout: discarded`
 					)
 				else
-					(template :: MeshPart).Parent = folder
-					templates[entry.assetId] = template :: MeshPart
+					(template :: Instance).Parent = folder
+					templates[entry.assetId] = template :: Instance
 					loaded[moduleId] = entry
 				end
 			end
@@ -197,18 +298,38 @@ function KitAssets.load(level: any, timeout: number?): number
 end
 
 -- The template for an asset id, or nil (not loaded: the caller falls back).
-function KitAssets.template(assetId: string): MeshPart?
+function KitAssets.template(assetId: string): Instance?
 	return templates[assetId]
 end
 
+-- The first loaded module of a binding value. With a height (columns), the first
+-- whose height matches: that is how a pillar variant is picked.
+local function pick(value: any, height: number?): Module?
+	for _, moduleId in ipairs(idsOf(value)) do
+		local module = loaded[moduleId]
+		if module ~= nil and (height == nil or math.abs(module.dims[2] - height) < 1e-6) then
+			return module
+		end
+	end
+	return nil
+end
+
 -- The provider `ChunkRenderer` takes as `options.moduleFor`: the loaded module
--- bound to the slot that `role` resolves to in `zoneId`, or nil.
-function KitAssets.moduleFor(level: any): (string, string?) -> Module?
+-- for `role` in `zoneId`, or nil. `column` and `detail.<id>` read their own
+-- binding key (`height` selects the column variant); any other role resolves to
+-- a kit slot through `style.surfaces`, as walls always did.
+function KitAssets.moduleFor(level: any): (string, string?, number?) -> Module?
 	local style = level.style or {}
 	local bound = style.modules
 	local section = style.surfaces
-	return function(role: string, zoneId: string?): Module?
-		if type(bound) ~= "table" or type(section) ~= "table" then
+	return function(role: string, zoneId: string?, height: number?): Module?
+		if type(bound) ~= "table" then
+			return nil
+		end
+		if role == "column" or string.sub(role, 1, 7) == "detail." then
+			return pick(bound[role], height)
+		end
+		if type(section) ~= "table" then
 			return nil
 		end
 		local default = if type(section.default) == "table" then section.default else {}
@@ -221,8 +342,7 @@ function KitAssets.moduleFor(level: any): (string, string?) -> Module?
 				then zone[current]
 				else default[current]
 			if slot ~= nil then
-				local moduleId = bound[slot]
-				return if moduleId ~= nil then loaded[moduleId] else nil
+				return pick(bound[slot], nil)
 			end
 			current = Surfaces.FALLBACK[current]
 		end

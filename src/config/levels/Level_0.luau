@@ -296,6 +296,12 @@ return {
 			["wall.straight"] = "l0.wall",
 		},
 		["modules"] = {
+			["column"] = {
+				"l0_pillar_square_a",
+				"l0_pillar_square_b",
+				"l0_pillar_square_c",
+			},
+			["detail.ceiling_light"] = "l0_light_troffer_a",
 			["wall.straight"] = "l0_wall_straight_a",
 		},
 		["surfaces"] = {

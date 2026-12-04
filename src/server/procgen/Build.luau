@@ -203,25 +203,73 @@ local function decorate(part: BasePart, spec: any): ()
 	end
 end
 
--- A kit module order (ADR 0041 D116): clone the uploaded MeshPart, pivot it at its
--- floor centre and dress it in the spec's surface. False when the template is not
--- loaded, so the caller builds the primitive the spec also describes.
+-- Troffer light (task 0086, D112: starting values, tuned by look-test). A
+-- SurfaceLight on the lens' bottom face, so the fixture lights the floor below it.
+local LIGHT_BRIGHTNESS = 1.6
+local LIGHT_RANGE = 22
+
+local function addLensLight(lens: BasePart): ()
+	local light = Instance.new("SurfaceLight")
+	light.Face = Enum.NormalId.Bottom
+	light.Angle = 180
+	light.Brightness = LIGHT_BRIGHTNESS
+	light.Range = LIGHT_RANGE
+	light.Shadows = false
+	light.Color = lens.Color
+	light.Parent = lens
+end
+
+-- Dress one cloned module part in the spec's surface and collision. A lens keeps
+-- the emissive look `KitAssets` gave it (the slot's surface would paint it as
+-- ceiling) and carries the light.
+local function decorateModulePart(part: BasePart, spec: any): ()
+	if part:GetAttribute("noclipLens") ~= true then
+		decorate(part, spec)
+		return
+	end
+	local material, color = part.Material, part.Color
+	decorate(part, spec)
+	part.Material = material
+	part.Color = color
+	part.MaterialVariant = ""
+	for _, child in ipairs(part:GetChildren()) do
+		if child:IsA("Texture") then
+			child:Destroy()
+		end
+	end
+	addLensLight(part)
+end
+
+-- A kit module order (ADR 0041 D116): clone the uploaded template (a MeshPart, or
+-- a Model of MeshParts for a multi-part module), pivot it at its floor centre and
+-- dress it in the spec's surface. False when the template is not loaded, so the
+-- caller builds the primitive the spec also describes.
 local function applyModule(spec: any, folder: Folder): boolean
 	local order = spec.module
 	local template = KitAssets.template(order.assetId)
 	if template == nil then
 		return false
 	end
-	local part = template:Clone()
-	part.Name = tostring(spec.owner) .. "_" .. tostring(spec.kind)
+	local clone = template:Clone()
+	clone.Name = tostring(spec.owner) .. "_" .. tostring(spec.kind)
 	local cframe = CFrame.new(toVector(order.position))
 	if order.yaw ~= 0 then
 		cframe = cframe * CFrame.Angles(0, math.rad(order.yaw), 0)
 	end
-	part:PivotTo(cframe)
-	decorate(part, spec)
-	part:SetAttribute("noclipModule", order.id)
-	part.Parent = folder
+	if clone:IsA("Model") then
+		for _, descendant in ipairs(clone:GetDescendants()) do
+			if descendant:IsA("BasePart") then
+				decorateModulePart(descendant, spec)
+			end
+		end
+		clone:PivotTo(cframe)
+	else
+		local part = clone :: MeshPart
+		part:PivotTo(cframe)
+		decorateModulePart(part, spec)
+	end
+	clone:SetAttribute("noclipModule", order.id)
+	clone.Parent = folder
 	return true
 end
 
