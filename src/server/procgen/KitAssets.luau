@@ -161,9 +161,10 @@ local function extract(model: Instance, entry: Module): Instance?
 		for _, mesh in ipairs(meshes) do
 			local copy = mesh:Clone()
 			prepare(copy, entry)
-			-- Collision stays per part: each jamb and the header collide as their own
-			-- convex hull, so the opening between them is never filled (task 0093).
-			copy.CollisionFidelity = Enum.CollisionFidelity.Hull
+			-- Collision comes from the per-part convex meshes authored in Blender (task
+			-- 0091), so the opening between jambs is never filled. Never set
+			-- CollisionFidelity at runtime: server scripts cannot write it, the pcall in
+			-- extract swallows the error and the whole module is rejected.
 			copy.Parent = group
 		end
 		local box, extents = group:GetBoundingBox()
