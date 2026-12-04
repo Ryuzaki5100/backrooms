@@ -4,7 +4,14 @@
     {
       "id": "l0",
       "level": 0,
-      "slots": ["wall", "floor", "ceiling"]
+      "slots": [
+        "wall",
+        "floor",
+        "ceiling",
+        "pillar",
+        "light",
+        "arch"
+      ]
     }
   ],
   "modules": [
@@ -15,16 +22,290 @@
       "status": "uploaded",
       "source": "assets/blender/l0/l0_wall_straight_a.py",
       "blend": "assets/blender/l0/l0_wall_straight_a.blend",
-      "dims": [16, 12, 1],
+      "dims": [
+        16,
+        12,
+        1
+      ],
       "pivot": "floor_centre",
       "sockets": [
-        { "name": "end_neg", "position": [-8, 0, 0], "facing": "-x", "kind": "wall_end" },
-        { "name": "end_pos", "position": [8, 0, 0], "facing": "+x", "kind": "wall_end" }
+        {
+          "name": "end_neg",
+          "position": [
+            -8,
+            0,
+            0
+          ],
+          "facing": "-x",
+          "kind": "wall_end"
+        },
+        {
+          "name": "end_pos",
+          "position": [
+            8,
+            0,
+            0
+          ],
+          "facing": "+x",
+          "kind": "wall_end"
+        }
       ],
-      "materials": [{ "slot": "surface", "material": "l0.wall" }],
+      "materials": [
+        {
+          "slot": "surface",
+          "material": "l0.wall"
+        }
+      ],
       "tris": 12,
       "collision": "box",
-      "provenance": { "class": "unspecified", "ref": "placeholder; dims from config/scale.json, to be settled by look-test" }
+      "provenance": {
+        "class": "unspecified",
+        "ref": "placeholder; dims from config/scale.json, to be settled by look-test"
+      }
+    },
+    {
+      "id": "l0_wall_doorway_a",
+      "kit": "l0",
+      "slot": "wall",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_wall_doorway_a.py",
+      "blend": "assets/blender/l0/l0_wall_doorway_a.blend",
+      "dims": [
+        16,
+        12,
+        1
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "end_neg",
+          "position": [
+            -8,
+            0,
+            0
+          ],
+          "facing": "-x",
+          "kind": "wall_end"
+        },
+        {
+          "name": "end_pos",
+          "position": [
+            8,
+            0,
+            0
+          ],
+          "facing": "+x",
+          "kind": "wall_end"
+        },
+        {
+          "name": "opening",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "facing": "+y",
+          "kind": "doorway"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "surface",
+          "material": "l0.wall"
+        }
+      ],
+      "tris": 36,
+      "collision": "box",
+      "provenance": {
+        "class": "creative",
+        "ref": "level-0-kit.md section 3 wall.doorway: 10 x 9 opening [reference-supported: oglevel0.jpg doorless gaps; size creative]; matches level-0.json generate.openings"
+      }
+    },
+    {
+      "id": "l0_wall_corner_a",
+      "kit": "l0",
+      "slot": "wall",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_wall_corner_a.py",
+      "blend": "assets/blender/l0/l0_wall_corner_a.blend",
+      "dims": [
+        8,
+        12,
+        8
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "end_x",
+          "position": [
+            4,
+            -3.5,
+            0
+          ],
+          "facing": "+x",
+          "kind": "wall_end"
+        },
+        {
+          "name": "end_y",
+          "position": [
+            -3.5,
+            4,
+            0
+          ],
+          "facing": "+y",
+          "kind": "wall_end"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "surface",
+          "material": "l0.wall"
+        }
+      ],
+      "tris": 24,
+      "collision": "box",
+      "provenance": {
+        "class": "creative",
+        "ref": "level-0-kit.md section 3 wall.corner: two 1 x 12 x 8 arms, square join [creative]"
+      }
+    },
+    {
+      "id": "l0_pillar_square_a",
+      "kit": "l0",
+      "slot": "pillar",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_pillar_square_a.py",
+      "blend": "assets/blender/l0/l0_pillar_square_a.blend",
+      "dims": [
+        5,
+        12,
+        5
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "base",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "facing": "+z",
+          "kind": "pillar_base"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "surface",
+          "material": "l0.wall"
+        }
+      ],
+      "tris": 12,
+      "collision": "box",
+      "provenance": {
+        "class": "reference-supported",
+        "ref": "level-0-kit.md section 3 pillar.square: 5 x 12 x 5, 1.5 m [reference-supported: 3.jpg; 1.5 m approx]; conflicts with scale.json pillarSize 2"
+      }
+    },
+    {
+      "id": "l0_light_troffer_a",
+      "kit": "l0",
+      "slot": "light",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_light_troffer_a.py",
+      "blend": "assets/blender/l0/l0_light_troffer_a.blend",
+      "dims": [
+        2.14,
+        0.4,
+        4.3
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "mount",
+          "position": [
+            0,
+            0,
+            0.4
+          ],
+          "facing": "+z",
+          "kind": "ceiling_mount"
+        },
+        {
+          "name": "light",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "facing": "-z",
+          "kind": "light_emitter"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "frame",
+          "material": "l0.ceiling"
+        },
+        {
+          "slot": "lens",
+          "material": "l0.ceiling"
+        }
+      ],
+      "tris": 72,
+      "collision": "none",
+      "provenance": {
+        "class": "reference-supported",
+        "ref": "level-0-kit.md section 3 light.troffer_on: frame 2.14 x 4.3 x 0.4 [reference-supported: oglevel0.jpg]; lens Neon colour pending a materials.json key"
+      }
+    },
+    {
+      "id": "l0_arch_row_a",
+      "kit": "l0",
+      "slot": "arch",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_arch_row_a.py",
+      "blend": "assets/blender/l0/l0_arch_row_a.blend",
+      "dims": [
+        16,
+        9,
+        1.5
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "end_neg",
+          "position": [
+            -8,
+            0,
+            0
+          ],
+          "facing": "-x",
+          "kind": "wall_end"
+        },
+        {
+          "name": "end_pos",
+          "position": [
+            8,
+            0,
+            0
+          ],
+          "facing": "+x",
+          "kind": "wall_end"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "surface",
+          "material": "l0.wall"
+        }
+      ],
+      "tris": 168,
+      "collision": "hull",
+      "provenance": {
+        "class": "creative",
+        "ref": "level-0-kit.md section 3 arch.row: half wall 1 x 4 x 16, posts 1.5 x 9 x 1.5 [reference-supported: 2.jpg]; curved segmental arch is creative"
+      }
     }
   ]
 }

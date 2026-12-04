@@ -54,21 +54,72 @@ def get_material(key):
     return mat
 
 
-def add_box(name, size, material_keys, center=(0.0, 0.0, 0.0), face_materials=None):
-    """Box mesh object via bmesh. size=(x, y, z) in studs, centred on `center`.
+# Studs per material tile, mirroring the MaterialVariants in MaterialService (place file).
+# materials.json may override per key with "studsPerTile"; l0.wall's variant l0_wallpaper
+# is 10 studs/tile in the place (the kit-row guess of 8 was superseded by task 0060).
+STUDS_PER_TILE = {
+    "l0.wall": 10.0,
+    "l0.wall_damaged": 8.0,
+    "l0.carpet": 6.0,
+    "l0.carpet_stained": 6.0,
+    "l0.ceiling": 8.56,
+    "l0.ceiling_damaged": 8.56,
+}
 
-    material_keys: slot order. face_materials: optional {face_index: slot_index}.
+
+def studs_per_tile(key):
+    path = os.path.join(repo_root(), "config", "assets", "materials.json")
+    with open(path) as fh:
+        entry = json.load(fh)["materials"].get(key) or {}
+    return float(entry.get("studsPerTile", STUDS_PER_TILE.get(key, 8.0)))
+
+
+def apply_world_uv(bm, material_keys):
+    """World-scaled box-projected UVs: 1 UV unit == the face material's StudsPerTile.
+
+    A MeshPart's MaterialVariant follows the mesh UVs, so this makes the tile size on a
+    mesh equal what a primitive Part gets from StudsPerTile. Each face is projected along
+    its dominant normal axis using local coordinates (modules are built at the origin).
     """
-    sx, sy, sz = (s * STUD_TO_BU for s in size)
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    for v in bm.verts:
-        v.co = Vector((v.co.x * sx + center[0], v.co.y * sy + center[1], v.co.z * sz + center[2]))
+    layer = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+    spt = [studs_per_tile(k) for k in material_keys]
     bm.normal_update()
-    if face_materials:
-        bm.faces.ensure_lookup_table()
-        for idx, slot in face_materials.items():
-            bm.faces[idx].material_index = slot
+    for f in bm.faces:
+        scale = spt[min(f.material_index, len(spt) - 1)] if spt else 8.0
+        n = f.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        for loop in f.loops:
+            c = loop.vert.co
+            if ax == 0:
+                u, v = c.y, c.z
+            elif ax == 1:
+                u, v = c.x, c.z
+            else:
+                u, v = c.x, c.y
+            loop[layer].uv = (u / scale, v / scale)
+
+
+def bm_box(bm, size, center=(0.0, 0.0, 0.0), material_index=0):
+    """Append an axis-aligned box (studs) to `bm`; returns its faces."""
+    res = bmesh.ops.create_cube(bm, size=1.0)
+    for v in res["verts"]:
+        v.co = Vector(
+            (
+                v.co.x * size[0] * STUD_TO_BU + center[0],
+                v.co.y * size[1] * STUD_TO_BU + center[1],
+                v.co.z * size[2] * STUD_TO_BU + center[2],
+            )
+        )
+    faces = list({f for v in res["verts"] for f in v.link_faces})
+    for f in faces:
+        f.material_index = material_index
+    return faces
+
+
+def finish_mesh(name, bm, material_keys):
+    """Turn `bm` into a linked mesh object with UVs and material slots, then free it."""
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    apply_world_uv(bm, material_keys)
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
@@ -77,6 +128,21 @@ def add_box(name, size, material_keys, center=(0.0, 0.0, 0.0), face_materials=No
     for key in material_keys:
         mesh.materials.append(get_material(key))
     return obj
+
+
+def add_box(name, size, material_keys, center=(0.0, 0.0, 0.0), face_materials=None):
+    """Box mesh object via bmesh. size=(x, y, z) in studs, centred on `center`.
+
+    material_keys: slot order. face_materials: optional {face_index: slot_index}.
+    UVs are world-scaled to the material's StudsPerTile (see apply_world_uv).
+    """
+    bm = bmesh.new()
+    bm_box(bm, size, center)
+    bm.faces.ensure_lookup_table()
+    if face_materials:
+        for idx, slot in face_materials.items():
+            bm.faces[idx].material_index = slot
+    return finish_mesh(name, bm, material_keys)
 
 
 def add_socket(name, position, facing):
