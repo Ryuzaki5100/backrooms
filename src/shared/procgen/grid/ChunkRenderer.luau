@@ -86,6 +86,11 @@ type Part = {
 	-- A clone order, not a box: `Build.apply` clones this asset id instead of
 	-- creating a part (task 0038).
 	template: string?,
+	-- A kit module order (ADR 0041 D116): `Build.apply` clones the uploaded
+	-- MeshPart instead of building the box, and falls back to the box (this spec's
+	-- own `size` and `position`) when the module is not loaded. `position` is the
+	-- module's floor-centre pivot, `yaw` degrees about Y (module X is its length).
+	module: { id: string, assetId: string, position: { number }, yaw: number }?,
 	-- The surface role the spec was emitted for (ADR 0033 D77), plus the optional
 	-- extras of its material record; Build applies them.
 	surface: string,
@@ -556,6 +561,55 @@ local function wallSpanS(layout: any, i: number, j: number): (number, number)
 	return math.min(floorA, floorB), math.max(ceilA, ceilB)
 end
 
+-- Kit modules (ADR 0041 D116). `options.moduleFor(role, zoneId)` returns the
+-- module bound to the slot the role resolves to ({ id, assetId, dims }) or nil.
+-- Without it, nothing here runs and the output is byte-identical to before.
+--
+-- A module stands in for a run only when the run is exactly the module's shape:
+-- one cell long, wall thickness thick, as tall as the module, and the plain base
+-- surface (a kit variant such as wall.damaged keeps its primitive). Module X is
+-- its length, so a run along X keeps yaw 0 and a run along Z turns it 90 degrees;
+-- the module is symmetric, so the turn direction does not matter. The module is
+-- pivoted at its floor centre: the spec's position is the run's centre at its
+-- lowest floor. One MeshPart replaces one primitive, so part counts are unchanged.
+local function moduleOrder(
+	style: any,
+	i: number,
+	j: number,
+	record: any,
+	length: number,
+	bottom: number,
+	top: number,
+	position: { number },
+	alongX: boolean
+): any?
+	local moduleFor = style.moduleFor
+	if moduleFor == nil then
+		return nil
+	end
+	local zoned = style.zoned
+	local base = if zoned == nil then style.surfaces.wall else zoned.surfaces(zoned.at(i, j)).wall
+	if record ~= base then
+		return nil
+	end
+	local found = moduleFor("wall", zoneKey(style, i, j))
+	if found == nil then
+		return nil
+	end
+	local dims = found.dims
+	if length ~= dims[1] or top - bottom ~= dims[2] or style.wallThickness ~= dims[3] then
+		return nil
+	end
+	return {
+		module = {
+			id = found.id,
+			assetId = found.assetId,
+			position = { position[1], bottom, position[3] },
+			yaw = if alongX then 0 else 90,
+		},
+	}
+end
+
 local function walls(parts: { Part }, layout: any, originX: number, originZ: number, style: any): ()
 	local n, cell, thickness = layout.n, layout.cell, style.wallThickness
 
@@ -593,11 +647,21 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 			end
 			local finish = j
 			local length = (finish - start + 1) * cell
-			add(parts, "wall", ownerOf(layout), { thickness, top - bottom, length }, {
+			local position = {
 				originX + i * cell,
 				bottom + (top - bottom) / 2,
 				originZ + (start - 1) * cell + length / 2,
-			}, surf(style, "wall", i, start, 4))
+			}
+			local record = surf(style, "wall", i, start, 4)
+			add(
+				parts,
+				"wall",
+				ownerOf(layout),
+				{ thickness, top - bottom, length },
+				position,
+				record,
+				moduleOrder(style, i, start, record, length, bottom, top, position, false)
+			)
 			j += 1
 		end
 	end
@@ -634,11 +698,21 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 			end
 			local finish = i
 			local length = (finish - start + 1) * cell
-			add(parts, "wall", ownerOf(layout), { length, top - bottom, thickness }, {
+			local position = {
 				originX + (start - 1) * cell + length / 2,
 				bottom + (top - bottom) / 2,
 				originZ + j * cell,
-			}, surf(style, "wall", start, j, 5))
+			}
+			local record = surf(style, "wall", start, j, 5)
+			add(
+				parts,
+				"wall",
+				ownerOf(layout),
+				{ length, top - bottom, thickness },
+				position,
+				record,
+				moduleOrder(style, start, j, record, length, bottom, top, position, true)
+			)
 			i += 1
 		end
 	end
@@ -1229,6 +1303,7 @@ function ChunkRenderer.describe(layout: any, options: any?): { Part }
 	local style = styleOf(options and options.style, options and options.surfaces)
 	style.zoned = zonedOf(layout, options)
 	style.variantFor = if options ~= nil then options.variantFor else nil
+	style.moduleFor = if options ~= nil then options.moduleFor else nil
 	style.cellX0 = layout.cx * layout.n
 	style.cellZ0 = layout.cz * layout.n
 	local parts: { Part } = {}

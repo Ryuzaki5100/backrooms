@@ -194,6 +194,9 @@
       "ceiling.plain": "l0.ceiling",
       "ceiling.damaged": "l0.ceiling_damaged"
     },
+    "modules": {
+      "wall.straight": "l0_wall_straight_a"
+    },
     "invariants": [
       "wall.straight",
       "floor.carpet",

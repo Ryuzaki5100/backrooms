@@ -5,8 +5,13 @@
 --   config/levels/*.json  ->  validate against config/schema.json
 --                         ->  apply config/levels/<id>/addons/*.json (if any)
 --                         ->  validate the merged config
+--                         ->  check style.modules against the kit catalog
 --                         ->  emit src/config/levels/<Module>.luau
 --                             (+ <Module>_Addons.luau when add-ons exist)
+--
+--   config/assets/catalog.json + bindings.json
+--                         ->  emit src/config/assets/Catalog.luau
+--                             (uploaded modules only, ADR 0041 D116)
 --
 --   lune run scripts/gen-config.luau            # write
 --   lune run scripts/gen-config.luau --check    # verify committed output
@@ -25,6 +30,9 @@ local OUT_DIR = "src/config/levels"
 local MATERIALS_PATH = "config/assets/materials.json"
 local MATERIALS_SCHEMA_PATH = "config/materials.schema.json"
 local MATERIALS_OUT = "src/config/assets/Materials.luau"
+local CATALOG_PATH = "config/assets/catalog.json"
+local BINDINGS_PATH = "config/assets/bindings.json"
+local CATALOG_OUT = "src/config/assets/Catalog.luau"
 
 local checkOnly = false
 for _, argument in ipairs(process.args or {}) do
@@ -35,6 +43,91 @@ end
 
 local schema = serde.decode("json", fs.readFile(SCHEMA_PATH))
 local addonSchema = serde.decode("json", fs.readFile(ADDON_SCHEMA_PATH))
+
+-- Kit catalog + bindings: the runtime contract for uploaded modules (ADR 0041
+-- D116). Only modules with an assetId reach the generated Catalog.
+local catalogDecoded, catalog = pcall(function()
+	return serde.decode("json", fs.readFile(CATALOG_PATH))
+end)
+local bindingsDecoded, bindings = pcall(function()
+	return serde.decode("json", fs.readFile(BINDINGS_PATH))
+end)
+
+local uploaded: { [string]: any } = {}
+if catalogDecoded and bindingsDecoded then
+	for _, module in ipairs(catalog.modules or {}) do
+		local binding = bindings[module.id]
+		if type(binding) == "table" and binding.assetId ~= nil then
+			local materialSlots = {}
+			for _, entry in ipairs(module.materials or {}) do
+				table.insert(materialSlots, { slot = entry.slot, material = entry.material })
+			end
+			uploaded[module.id] = {
+				id = module.id,
+				slot = module.slot,
+				dims = module.dims,
+				pivot = module.pivot,
+				materialSlots = materialSlots,
+				assetId = binding.assetId,
+			}
+		end
+	end
+end
+
+-- Problems with `style.modules`: every bound slot must be a kit slot, name an
+-- uploaded catalog module of the same slot family, and fit the slot's geometry.
+-- A wall module's X length must be one cell and its Z thickness the wall thickness.
+local function checkModules(config: any): { string }
+	local errors: { string } = {}
+	local style = config.style
+	local modules = if type(style) == "table" then style.modules else nil
+	if type(modules) ~= "table" then
+		return errors
+	end
+	local slots = {}
+	for slot in pairs(modules) do
+		table.insert(slots, tostring(slot))
+	end
+	table.sort(slots)
+	local kit = style.kit or {}
+	local params = if type(config.strategy) == "table" then config.strategy.params else nil
+	local cell = if type(params) == "table" then params.cell else nil
+	local thickness = style.wallThickness or 1
+	for _, slot in ipairs(slots) do
+		local at = `$.style.modules.{slot}`
+		local id = modules[slot]
+		local module = uploaded[id]
+		local family = string.match(slot, "^[^.]+")
+		if kit[slot] == nil then
+			table.insert(errors, `{at}: '{slot}' is not a slot of style.kit`)
+		elseif module == nil then
+			table.insert(
+				errors,
+				`{at}: unknown module '{id}' (not in the catalog, or not uploaded: no assetId in bindings.json)`
+			)
+		elseif module.slot ~= family then
+			table.insert(
+				errors,
+				`{at}: module '{id}' is a {module.slot} module, slot '{slot}' needs {family}`
+			)
+		elseif family == "wall" then
+			local dims = module.dims
+			if cell == nil or dims[1] ~= cell then
+				table.insert(
+					errors,
+					`{at}: module '{id}' length {dims[1]} does not fit one cell ({tostring(cell)})`
+				)
+			end
+			if dims[3] ~= thickness then
+				table.insert(
+					errors,
+					`{at}: module '{id}' thickness {dims[3]} does not fit the wall thickness {thickness}`
+				)
+			end
+		end
+	end
+	return errors
+end
 
 local entries = fs.readDir(LEVELS_DIR)
 table.sort(entries)
@@ -114,6 +207,15 @@ for _, name in ipairs(entries) do
 			merged = resolved
 		end
 
+		local moduleErrors = checkModules(merged)
+		if #moduleErrors > 0 then
+			for _, errorMessage in ipairs(moduleErrors) do
+				print("[module] " .. path .. " " .. errorMessage)
+			end
+			failures += 1
+			continue
+		end
+
 		local outputs: { { path: string, text: string, source: string } } = {}
 		local moduleName = ConfigGen.moduleName(config.id)
 		table.insert(outputs, {
@@ -176,6 +278,33 @@ else
 			written += 1
 			print("[write]  " .. MATERIALS_OUT)
 		end
+	end
+end
+
+-- Kit catalog: validate (parse only; `devenv test` runs CatalogCheck), then emit
+-- src/config/assets/Catalog.luau from the uploaded modules.
+if not catalogDecoded then
+	print("[parse]  " .. CATALOG_PATH .. ": " .. tostring(catalog))
+	failures += 1
+elseif not bindingsDecoded then
+	print("[parse]  " .. BINDINGS_PATH .. ": " .. tostring(bindings))
+	failures += 1
+else
+	local text =
+		ConfigGen.renderMaterials({ modules = uploaded }, CATALOG_PATH .. " + " .. BINDINGS_PATH)
+	if checkOnly then
+		local existing = if fs.isFile(CATALOG_OUT) then fs.readFile(CATALOG_OUT) else nil
+		if existing ~= text then
+			print("[drift]  " .. CATALOG_OUT .. " is out of date with " .. CATALOG_PATH)
+			failures += 1
+		end
+	else
+		if not fs.isDir("src/config/assets") then
+			fs.writeDir("src/config/assets")
+		end
+		fs.writeFile(CATALOG_OUT, text)
+		written += 1
+		print("[write]  " .. CATALOG_OUT)
 	end
 end
 

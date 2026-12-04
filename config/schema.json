@@ -805,6 +805,14 @@
             "minLength": 1
           }
         },
+        "modules": {
+          "$comment": "ADR 0041 D116. Kit slot -> catalog module id (config/assets/catalog.json). A bound slot renders the uploaded MeshPart wherever its geometry fits the module's dims; everything else keeps primitives. gen-config rejects an unknown module, a module without an uploaded asset, or dims that do not fit the slot.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "invariants": {
           "type": "array",
           "items": {
