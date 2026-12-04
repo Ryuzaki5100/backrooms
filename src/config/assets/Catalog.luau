@@ -22,7 +22,7 @@ return {
 			["slot"] = "arch",
 		},
 		["l0_light_troffer_a"] = {
-			["assetId"] = "95555317795291",
+			["assetId"] = "116353619322049",
 			["dims"] = {
 				2.14,
 				0.4,
@@ -43,13 +43,47 @@ return {
 			["slot"] = "light",
 		},
 		["l0_pillar_square_a"] = {
-			["assetId"] = "108585478161332",
+			["assetId"] = "86001335160773",
 			["dims"] = {
 				5,
 				12,
 				5,
 			},
 			["id"] = "l0_pillar_square_a",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.wall",
+					["slot"] = "surface",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "pillar",
+		},
+		["l0_pillar_square_b"] = {
+			["assetId"] = "96435741968037",
+			["dims"] = {
+				5,
+				14,
+				5,
+			},
+			["id"] = "l0_pillar_square_b",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.wall",
+					["slot"] = "surface",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "pillar",
+		},
+		["l0_pillar_square_c"] = {
+			["assetId"] = "80548760628616",
+			["dims"] = {
+				5,
+				16,
+				5,
+			},
+			["id"] = "l0_pillar_square_c",
 			["materialSlots"] = {
 				{
 					["material"] = "l0.wall",

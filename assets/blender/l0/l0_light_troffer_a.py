@@ -2,12 +2,13 @@
 
 Kit row: level-0-kit.md section 3 `light.troffer_on` (frame 2.14 x 4.3 x 0.4 studs,
 lens colour `#F2F5E6`). No Light objects: placement code adds the SurfaceLight at the
-`light` socket. The lens should be Neon; materials.json has no lens key yet, so both parts
-use l0.ceiling until one is added (flagged in the task report).
+`light` socket. The lens uses materials.json key l0.light_lens (Neon at placement time);
+the frame keeps l0.ceiling.
 Origin is the floor-centre rule applied to the fixture: z = 0 is the lens-side bottom,
 the ceiling mount is z = 0.4.
 """
 
+import json
 import os
 import sys
 
@@ -19,13 +20,14 @@ sys.path.insert(0, os.path.join(_here, "..", "lib"))
 import importlib
 
 import bmesh
+import bpy
 import kit
 
 importlib.reload(kit)
 
 MODULE_ID = "l0_light_troffer_a"
 FRAME_MAT = "l0.ceiling"
-LENS_MAT = "l0.ceiling"  # TODO: dedicated Neon lens key
+LENS_MAT = "l0.light_lens"
 W, L, H = 2.14, 4.3, 0.4  # studs
 RAIL = 0.17  # frame rail width
 PLATE = 0.1  # frame top plate thickness
@@ -33,8 +35,22 @@ LENS_T = 0.1
 LENS_Z = 0.05  # lens bottom, recessed above the rail bottoms
 
 
+def lens_material():
+    """l0.light_lens stores its colour as a hex string (kit.get_material expects float lists),
+    so build the material here; kit.get_material then finds it by name."""
+    with open(os.path.join(kit.repo_root(), "config", "assets", "materials.json")) as fh:
+        hexcol = json.load(fh)["materials"][LENS_MAT]["color"].lstrip("#")
+    rgb = [int(hexcol[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    mat = bpy.data.materials.new(LENS_MAT)
+    mat.use_nodes = True
+    node = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    node.inputs["Base Color"].default_value = (*rgb, 1.0)
+    return mat
+
+
 def build(export=True, save=True):
     kit.new_scene()
+    lens_material()
     bm = bmesh.new()
     rail_h = H - PLATE
     for sx in (-1, 1):  # long rails
