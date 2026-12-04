@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "kits": [
+    {
+      "id": "l0",
+      "level": 0,
+      "slots": ["wall", "floor", "ceiling"]
+    }
+  ],
+  "modules": [
+    {
+      "id": "l0_wall_straight_a",
+      "kit": "l0",
+      "slot": "wall",
+      "status": "planned",
+      "source": "assets/blender/l0/wall_straight_a.py",
+      "blend": "assets/blender/l0/wall_straight_a.blend",
+      "dims": [16, 12, 1],
+      "pivot": "floor_centre",
+      "sockets": [
+        { "name": "end_neg", "position": [-8, 0, 0], "facing": "-x", "kind": "wall_end" },
+        { "name": "end_pos", "position": [8, 0, 0], "facing": "+x", "kind": "wall_end" }
+      ],
+      "materials": [{ "slot": "surface", "material": "l0.wall" }],
+      "tris": 12,
+      "collision": "box",
+      "provenance": { "class": "unspecified", "ref": "placeholder; dims from config/scale.json, to be settled by look-test" }
+    }
+  ]
+}
