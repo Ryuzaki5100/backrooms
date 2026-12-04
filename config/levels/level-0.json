@@ -218,8 +218,14 @@
       "detail.ceiling_light": "l0_light_troffer_a"
     },
     "invariants": [
+      "wall.straight",
+      "floor.carpet",
       "ceiling.plain"
     ],
+    "variantOf": {
+      "wall.pale": "wall.straight",
+      "floor.carpet_deep_wet": "floor.carpet"
+    },
     "variants": [
       {
         "slot": "floor.carpet_stained",

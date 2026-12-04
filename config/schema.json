@@ -837,6 +837,14 @@
             "type": "string"
           }
         },
+        "variantOf": {
+          "$comment": "Task 0094 (ADR 0039 D101 amendment). Declared zone variants: variant slot -> the invariant slot it may stand in for. A zone may re-point a role whose default is an invariant slot only to a slot declared here as a variant of it.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "variants": {
           "type": "array",
           "items": {

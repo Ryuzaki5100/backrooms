@@ -284,6 +284,8 @@ return {
 			["parts"] = 6000,
 		},
 		["invariants"] = {
+			"wall.straight",
+			"floor.carpet",
 			"ceiling.plain",
 		},
 		["kit"] = {
@@ -331,6 +333,10 @@ return {
 				["templateCap"] = "ceiling.plain",
 				["wall"] = "wall.straight",
 			},
+		},
+		["variantOf"] = {
+			["floor.carpet_deep_wet"] = "floor.carpet",
+			["wall.pale"] = "wall.straight",
 		},
 		["variants"] = {
 			{

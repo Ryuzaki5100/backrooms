@@ -16,6 +16,7 @@ return {
 		"style.wallThickness",
 		"style.kit",
 		"style.invariants",
+		"style.variantOf",
 		"style.variants",
 	},
 	phase = "render",
