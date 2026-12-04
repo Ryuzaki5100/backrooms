@@ -1,0 +1,46 @@
+name: backup-place
+
+# Full playable place backup (tracked place + Rojo-built scripts), merged PRs only.
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  backup:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          lfs: true
+
+      - name: Install Rojo
+        run: |
+          curl -fsSL -o /tmp/rojo.zip \
+            https://github.com/rojo-rbx/rojo/releases/download/v7.7.1/rojo-7.7.1-linux-x86_64.zip
+          unzip -o /tmp/rojo.zip -d /tmp/rojo
+          sudo install /tmp/rojo/rojo /usr/local/bin/rojo
+
+      - name: Install Lune
+        run: |
+          curl -fsSL -o /tmp/lune.zip \
+            https://github.com/lune-org/lune/releases/download/v0.11.0/lune-0.11.0-linux-x86_64.zip
+          unzip -o /tmp/lune.zip -d /tmp/lune
+          sudo install /tmp/lune/lune /usr/local/bin/lune
+
+      - name: Build and merge place
+        id: build
+        run: |
+          short="$(git rev-parse --short HEAD)"
+          echo "short=$short" >> "$GITHUB_OUTPUT"
+          mkdir -p build
+          rojo build default.project.json -o build/scripts.rbxlx
+          lune run scripts/backup-place place/noclip-protocol.rbxlx build/scripts.rbxlx \
+            "build/noclip-protocol-$short.rbxlx"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: place-backup-${{ steps.build.outputs.short }}
+          path: build/noclip-protocol-${{ steps.build.outputs.short }}.rbxlx
+          retention-days: 90
