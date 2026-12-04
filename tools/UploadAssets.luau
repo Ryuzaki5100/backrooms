@@ -4,12 +4,10 @@
 -- Open Cloud and records {assetId, uploaded, sha256} in config/assets/bindings.json.
 -- Needs ROBLOX_API_KEY and ROBLOX_CREATOR_USER_ID (or ROBLOX_CREATOR_GROUP_ID) in the
 -- environment. Skips modules whose export sha256 is unchanged. Never stores credentials.
--- Run: lune run tools/UploadAssets   |   lune run tools/UploadAssets --selftest
--- As a library: set `_G.UPLOAD_ASSETS_LIBRARY = true` before require to skip main().
+-- Pure module (no side effects on require). Entry point: tools/UploadAssetsCli.luau
+-- Run: lune run tools/UploadAssetsCli   |   lune run tools/UploadAssetsCli --selftest
 
-local fs = require("@lune/fs")
 local net = require("@lune/net")
-local process = require("@lune/process")
 local serde = require("@lune/serde")
 local task = require("@lune/task")
 
@@ -42,7 +40,7 @@ local function multipart(boundary: string, requestJson: string, fileName: string
 	}, "\r\n")
 end
 
-local function defaultSend(request: Request): Response
+function UploadAssets.defaultSend(request: Request): Response
 	local response = net.request({
 		url = request.url,
 		method = request.method,
@@ -161,7 +159,7 @@ function UploadAssets.patchStatus(text: string, id: string, status: string): str
 	return string.sub(text, 1, s - 1) .. head .. status .. '"' .. string.sub(text, e + 1)
 end
 
-local function selftest()
+function UploadAssets.selftest()
 	local calls = 0
 	local function stub(request: Request): Response
 		calls += 1
@@ -189,60 +187,6 @@ local function selftest()
 	local patched = UploadAssets.patchStatus(raw, "m", "uploaded")
 	assert(patched == raw:gsub("modelled", "uploaded"), "patchStatus must touch only status")
 	print("UploadAssets selftest ok")
-end
-
-local function main()
-	if table.find(process.args, "--selftest") then
-		selftest()
-		return
-	end
-	local apiKey = process.env.ROBLOX_API_KEY
-	if apiKey == nil or apiKey == "" then
-		print("ROBLOX_API_KEY is not set")
-		process.exit(1)
-	end
-	local creator: { [string]: string }
-	if process.env.ROBLOX_CREATOR_GROUP_ID then
-		creator = { groupId = process.env.ROBLOX_CREATOR_GROUP_ID }
-	elseif process.env.ROBLOX_CREATOR_USER_ID then
-		creator = { userId = process.env.ROBLOX_CREATOR_USER_ID }
-	else
-		print("set ROBLOX_CREATOR_USER_ID or ROBLOX_CREATOR_GROUP_ID")
-		process.exit(1)
-	end
-	local catalog = serde.decode("json", fs.readFile("config/assets/catalog.json"))
-	local bindings = serde.decode("json", fs.readFile("config/assets/bindings.json"))
-	local function readExport(id: string): string?
-		local path = "assets/exports/" .. id .. ".fbx"
-		return if fs.isFile(path) then fs.readFile(path) else nil
-	end
-	local log, errors = UploadAssets.run(
-		catalog,
-		bindings,
-		readExport,
-		defaultSend,
-		apiKey,
-		creator,
-		os.date("!%Y-%m-%dT%H:%M:%SZ"),
-		2
-	)
-	for _, line in log do
-		print(line)
-	end
-	for _, line in errors do
-		print("ERROR " .. line)
-	end
-	fs.writeFile("config/assets/bindings.json", serde.encode("json", bindings, true) .. "\n")
-	local catalogText = fs.readFile("config/assets/catalog.json")
-	for _, module in catalog.modules do
-		catalogText = UploadAssets.patchStatus(catalogText, module.id, module.status) or catalogText
-	end
-	fs.writeFile("config/assets/catalog.json", catalogText)
-	process.exit(if #errors > 0 then 1 else 0)
-end
-
-if not _G.UPLOAD_ASSETS_LIBRARY then
-	main()
 end
 
 return UploadAssets
