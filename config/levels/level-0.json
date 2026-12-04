@@ -200,7 +200,7 @@
       "floor.carpet_stained": "l0.carpet_stained",
       "ceiling.plain": "l0.ceiling",
       "ceiling.damaged": "l0.ceiling_damaged",
-      "wall.pale": "l0.wall_pale",
+      "wall.pale": "l0.wall",
       "floor.carpet_deep_wet": "l0.carpet_deep_wet"
     },
     "modules": {
@@ -231,12 +231,12 @@
       {
         "slot": "floor.carpet_stained",
         "replaces": "floor.carpet",
-        "weight": 0.25
+        "weight": 0
       },
       {
         "slot": "wall.damaged",
         "replaces": "wall.straight",
-        "weight": 0.1
+        "weight": 0
       },
       {
         "slot": "ceiling.damaged",

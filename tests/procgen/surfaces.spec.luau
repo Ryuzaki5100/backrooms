@@ -289,7 +289,8 @@ H.test("Level 0 variant shares in built parts track the configured weights", fun
 		wall = recordOf("wall.damaged"),
 		ceiling = recordOf("ceiling.damaged"),
 	}
-	local weight = { floor = 0.25, wall = 0.1, ceiling = 0.1 }
+	-- Task 0100: floor and wall variants are off (one uniform wallpaper and carpet).
+	local weight = { floor = 0, wall = 0, ceiling = 0.1 }
 	local total: { [string]: number } = { floor = 0, wall = 0, ceiling = 0 }
 	local hits: { [string]: number } = { floor = 0, wall = 0, ceiling = 0 }
 	for seed = 1, 10 do

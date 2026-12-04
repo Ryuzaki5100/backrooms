@@ -7,9 +7,9 @@ return {
 		["l0.carpet"] = {
 			["base"] = "Carpet",
 			["color"] = {
-				0.549,
-				0.482,
-				0.353,
+				0.82,
+				0.74,
+				0.55,
 			},
 			["studsPerTile"] = 6,
 			["variant"] = "l0_carpet",
@@ -17,9 +17,9 @@ return {
 		["l0.carpet_deep_wet"] = {
 			["base"] = "Carpet",
 			["color"] = {
-				0.31,
-				0.27,
-				0.19,
+				0.7,
+				0.62,
+				0.45,
 			},
 			["studsPerTile"] = 6,
 			["variant"] = "l0_carpet_wet",
@@ -27,9 +27,9 @@ return {
 		["l0.carpet_stained"] = {
 			["base"] = "Carpet",
 			["color"] = {
-				0.431,
-				0.369,
-				0.259,
+				0.74,
+				0.66,
+				0.48,
 			},
 			["studsPerTile"] = 6,
 			["variant"] = "l0_carpet_wet",
@@ -61,9 +61,9 @@ return {
 		["l0.wall"] = {
 			["base"] = "Concrete",
 			["color"] = {
-				0.812,
-				0.792,
-				0.651,
+				0.93,
+				0.88,
+				0.64,
 			},
 			["studsPerTile"] = 10,
 			["variant"] = "l0_wallpaper",
@@ -75,15 +75,15 @@ return {
 				0.713,
 				0.586,
 			},
-			["studsPerTile"] = 8,
-			["variant"] = "l0_wallpaper_damaged",
+			["studsPerTile"] = 10,
+			["variant"] = "l0_wallpaper",
 		},
 		["l0.wall_pale"] = {
 			["base"] = "Concrete",
 			["color"] = {
+				0.93,
 				0.88,
-				0.865,
-				0.77,
+				0.64,
 			},
 			["studsPerTile"] = 10,
 			["variant"] = "l0_wallpaper",
