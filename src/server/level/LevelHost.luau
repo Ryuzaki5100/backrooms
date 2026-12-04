@@ -142,7 +142,10 @@ function LevelHost.start(levelId: string): Host
 	local zoneSurfaces: { [string]: any } = {}
 	local renderOptions = {
 		style = {
+			-- A number, or a per-segment distribution (task 0103); the seed makes
+			-- the draw reproducible.
 			wallThickness = style.wallThickness or 1,
+			thicknessSeed = seed,
 			budget = (render.budget or {}).parts or 8000,
 			materials = style.materials,
 			-- Doorway opening size from `generate.openings` (task 0093); the

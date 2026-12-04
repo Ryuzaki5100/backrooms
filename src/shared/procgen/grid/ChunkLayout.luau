@@ -13,6 +13,8 @@
 -- `sealedN` are only ever read as border information (never built), so no face
 -- is built twice and no chunk needs its neighbour's content.
 
+local Hash = if script ~= nil then require(script.Parent.Parent.Hash) else require("../Hash")
+
 local Layout = {}
 
 export type Detail = {
@@ -195,6 +197,149 @@ end
 -- Is the cell inside the chunk (not on the outer ring)?
 function Layout.isInner(layout: Layout, i: number, j: number): boolean
 	return i > 1 and j > 1 and i < layout.n and j < layout.n
+end
+
+-- Wall thickness (task 0103).
+--
+-- `style.wallThickness` is a number (one thickness everywhere, as before) or a
+-- distribution:
+--
+--   { bands = { { min, max, weight? }, ... }, step = 0.25, segmentCells = 3, base? }
+--   { min, max }                      -- shorthand for one band
+--
+-- A wall SEGMENT is `segmentCells` consecutive cells along one wall line, cut at
+-- world coordinates (shifted per line by a hash so the cuts of neighbouring
+-- lines do not align). A segment takes one thickness, a pure function of
+-- (seed, axis, line, segment): the band is drawn by weight, the value uniformly
+-- inside the band and snapped to `step`. Nothing depends on the chunk, so two
+-- chunks agree about a wall that crosses their seam, and a wall never jitters
+-- from cell to cell. A plain number has no segments: `segment` is always 0 and
+-- the thickness is that number, so a single-number level builds exactly what it
+-- built before.
+--
+-- Walls stay centred on their face, so a wall of thickness t reaches t / 2 into
+-- each neighbouring cell. `Layout.clearWidth` is what is left of a cell between
+-- two opposing walls of the thickest kind.
+export type Thickness = {
+	variable: boolean,
+	base: number,
+	max: number,
+	min: number,
+	step: number,
+	segmentCells: number,
+	seed: number,
+	bands: { { min: number, max: number, weight: number } },
+	total: number,
+}
+
+local DEFAULT_THICKNESS_STEP = 0.25
+local DEFAULT_SEGMENT_CELLS = 3
+
+function Layout.thicknessSpec(value: any, seed: number?): Thickness
+	if type(value) ~= "table" then
+		local base = if type(value) == "number" then value else 1
+		return {
+			variable = false,
+			base = base,
+			max = base,
+			min = base,
+			step = DEFAULT_THICKNESS_STEP,
+			segmentCells = DEFAULT_SEGMENT_CELLS,
+			seed = 0,
+			bands = {},
+			total = 0,
+		}
+	end
+	local bands = {}
+	local total = 0
+	local lo, hi = math.huge, 0
+	local heaviest, heaviestWeight = 1, -1
+	local source = value.bands or { { min = value.min, max = value.max, weight = 1 } }
+	for _, band in ipairs(source) do
+		local bandMin = band.min or band.max or 1
+		local bandMax = band.max or bandMin
+		local weight = band.weight or 1
+		table.insert(bands, { min = bandMin, max = bandMax, weight = weight })
+		total += weight
+		lo = math.min(lo, bandMin)
+		hi = math.max(hi, bandMax)
+		if weight > heaviestWeight then
+			heaviest, heaviestWeight = #bands, weight
+		end
+	end
+	if #bands == 0 then
+		return Layout.thicknessSpec(1, seed)
+	end
+	local top = bands[heaviest]
+	return {
+		variable = true,
+		base = value.base or (top.min + top.max) / 2,
+		max = hi,
+		min = lo,
+		step = value.step or DEFAULT_THICKNESS_STEP,
+		segmentCells = math.max(1, math.floor(value.segmentCells or DEFAULT_SEGMENT_CELLS)),
+		seed = math.floor(seed or 0),
+		bands = bands,
+		total = total,
+	}
+end
+
+-- Thickness and segment index of the wall at world cell `along` of wall line
+-- `line`. `axis` is "E" (a face between world cells line and line + 1, running
+-- along world Z) or "S" (between line and line + 1 in Z, running along world X).
+function Layout.thicknessAt(
+	spec: Thickness,
+	axis: string,
+	line: number,
+	along: number
+): (number, number)
+	if not spec.variable then
+		return spec.base, 0
+	end
+	local segmentCells = spec.segmentCells
+	local offset = Hash.coord(spec.seed, "wall.thickness.cut:" .. axis, line, 0) % segmentCells
+	local segment = math.floor((along + offset) / segmentCells)
+	local h = Hash.coord(spec.seed, "wall.thickness:" .. axis, line, segment)
+	local pick = (h % 65536) / 65536 * spec.total
+	local band = spec.bands[#spec.bands]
+	local acc = 0
+	for _, candidate in ipairs(spec.bands) do
+		acc += candidate.weight
+		if pick < acc then
+			band = candidate
+			break
+		end
+	end
+	local fraction = bit32.rshift(h, 16) / 65536
+	local value = band.min + fraction * (band.max - band.min)
+	if spec.step > 0 then
+		value = math.floor(value / spec.step + 0.5) * spec.step
+	end
+	return math.clamp(value, band.min, band.max), segment
+end
+
+-- Thickness of the face owned by cell (i, j) of `layout`, and its segment.
+function Layout.faceThickness(
+	spec: Thickness,
+	layout: Layout,
+	axis: string,
+	i: number,
+	j: number
+): (number, number)
+	if not spec.variable then
+		return spec.base, 0
+	end
+	local gx, gz = layout.cx * layout.n + i - 1, layout.cz * layout.n + j - 1
+	if axis == "E" then
+		return Layout.thicknessAt(spec, "E", gx, gz)
+	end
+	return Layout.thicknessAt(spec, "S", gz, gx)
+end
+
+-- Width of a cell that stays clear between two opposing walls of the thickest
+-- kind: both reach `max / 2` into the cell.
+function Layout.clearWidth(spec: Thickness, cell: number): number
+	return cell - spec.max
 end
 
 return Layout
