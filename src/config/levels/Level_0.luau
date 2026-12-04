@@ -159,7 +159,7 @@ return {
 	},
 	["id"] = "level-0",
 	["lighting"] = {
-		["ambient"] = "#8a8660",
+		["ambient"] = "#47432f",
 		["atmosphere"] = {
 			["color"] = "#d8cf7a",
 			["decay"] = "#8a8030",
@@ -169,22 +169,22 @@ return {
 			["offset"] = 0,
 		},
 		["bloom"] = 0.25,
-		["brightness"] = 2.5,
+		["brightness"] = 1.5,
 		["clockTime"] = 13,
 		["colorCorrection"] = {
 			["brightness"] = 0,
-			["contrast"] = 0.05,
-			["saturation"] = -0.12,
+			["contrast"] = 0.17,
+			["saturation"] = -0.07,
 			["tintColor"] = "#fff6d6",
 		},
 		["environmentDiffuseScale"] = 0.3,
 		["environmentSpecularScale"] = 0.1,
-		["exposure"] = 0.6,
+		["exposure"] = -0.65,
 		["fogColor"] = "#3a3620",
 		["fogEnd"] = 420,
 		["fogStart"] = 120,
 		["globalShadows"] = true,
-		["outdoorAmbient"] = "#8a8660",
+		["outdoorAmbient"] = "#47432f",
 	},
 	["props"] = {
 		{
