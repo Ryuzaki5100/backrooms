@@ -181,7 +181,10 @@ local function styleOf(style: any, surfaces: any): any
 	return {
 		wallThickness = s.wallThickness or DEFAULTS.wallThickness,
 		budget = budgetOf(s.budget),
-		openings = DEFAULTS.openings,
+		openings = {
+			width = (s.openings and s.openings.width) or DEFAULTS.openings.width,
+			height = (s.openings and s.openings.height) or DEFAULTS.openings.height,
+		},
 		surfaces = surfacesOf(s.materials or {}, surfaces),
 		zoned = nil,
 	}

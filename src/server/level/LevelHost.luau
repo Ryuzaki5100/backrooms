@@ -145,6 +145,9 @@ function LevelHost.start(levelId: string): Host
 			wallThickness = style.wallThickness or 1,
 			budget = (render.budget or {}).parts or 8000,
 			materials = style.materials,
+			-- Doorway opening size from `generate.openings` (task 0093); the
+			-- renderer's 10 x 9 is only the default for a config without one.
+			openings = (config.generate or {}).openings,
 		},
 		surfaces = Surfaces.resolve(config),
 		zoneAt = function(gx: number, gz: number): string
