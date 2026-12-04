@@ -103,6 +103,9 @@ type Part = {
 local DEFAULTS = {
 	wallThickness = 1,
 	budget = 1200,
+	-- Doorway opening (task 0093), `generate.openings` in a level config; the
+	-- shipped doorway modules (l0_wall_doorway_*) are cut for exactly this.
+	openings = { width = 10, height = 9 },
 	materials = {
 		wall = { material = "Concrete", color = { 0.52, 0.5, 0.44 } },
 		floor = { material = "Fabric", color = { 0.33, 0.3, 0.24 } },
@@ -178,6 +181,7 @@ local function styleOf(style: any, surfaces: any): any
 	return {
 		wallThickness = s.wallThickness or DEFAULTS.wallThickness,
 		budget = budgetOf(s.budget),
+		openings = DEFAULTS.openings,
 		surfaces = surfacesOf(s.materials or {}, surfaces),
 		zoned = nil,
 	}
@@ -654,6 +658,170 @@ local function columnOrder(
 	}
 end
 
+-- Doorways (task 0093). A face flagged `doorE` / `doorS` (task 0092) stays
+-- `sealed` for every other reader and is cut open here: the wall run is broken at
+-- the face and the face renders as one doorway instead. The opening is centred on
+-- the cell face, from the floor up, `openings.width` wide and `openings.height`
+-- tall (clamped to the lower of the two clear heights, and to the cell).
+--
+-- Uneven ceilings: the wall at a face spans the lower floor to the HIGHER ceiling
+-- (`wallSpanE`), so the doorway is that tall and everything above the opening up
+-- to the high ceiling is header. The opening itself never exceeds the lower clear
+-- height, so the low side never has a door taller than its room.
+--
+-- The pieces are `doorJamb` / `doorHeader` (the module spec is `doorway`), not
+-- `wall`: they are sub-cell pieces, not wall runs, and run-based analyses that
+-- count or span `wall` parts must not read them as runs.
+--
+-- Two renderings, picked per face:
+--   module     `moduleFor("doorway", zone, wallHeight)` offers the multi-part module
+--              (jambs + header, 16 x wallHeight x thickness) whose height is the
+--              wall's. The spec is one module order; `fallback` carries the
+--              primitive jambs and header for a module that is not loaded, because
+--              the spec's own box would fill the opening.
+--   primitive  no module of that height: the same three boxes straight into the
+--              part list (two jambs + a header over the opening).
+local function isDoor(layout: any, axis: string, index: number): boolean
+	local flags = if axis == "E" then layout.doorE else layout.doorS
+	return flags ~= nil and flags[index] == true
+end
+
+-- The two ceilings either side of an E / S face, own side first.
+local function faceCeilings(layout: any, axis: string, i: number, j: number): (number, number)
+	local n = layout.n
+	local own = ceilingAt(layout, i, j)
+	if axis == "E" then
+		if i == n then
+			return own, (layout.outFloorE[j] or 0) + (layout.outHeightE[j] or 0)
+		end
+		return own, ceilingAt(layout, i + 1, j)
+	end
+	if j == n then
+		return own, (layout.outFloorS[i] or 0) + (layout.outHeightS[i] or 0)
+	end
+	return own, ceilingAt(layout, i, j + 1)
+end
+
+-- The primitive boxes of one doorway. `centre` is the face centre at `bottom`
+-- (x, z); `alongX` is true for an S face (the wall runs along X). Offsets are
+-- along the wall; the box thickness is across it.
+local function doorwayBoxes(
+	style: any,
+	record: any,
+	centre: { number },
+	bottom: number,
+	top: number,
+	openWidth: number,
+	openHeight: number,
+	cell: number,
+	alongX: boolean
+): { { kind: string, size: { number }, position: { number } } }
+	local thickness = style.wallThickness
+	local jamb = (cell - openWidth) / 2
+	local jambOffset = openWidth / 2 + jamb / 2
+	local function box(kind: string, along: number, length: number, low: number, high: number)
+		local height = high - low
+		local x = if alongX then centre[1] + along else centre[1]
+		local z = if alongX then centre[3] else centre[3] + along
+		return {
+			kind = kind,
+			size = if alongX then { length, height, thickness } else { thickness, height, length },
+			position = { x, low + height / 2, z },
+		}
+	end
+	local boxes = {}
+	if jamb > 0 then
+		table.insert(boxes, box("doorJamb", -jambOffset, jamb, bottom, top))
+		table.insert(boxes, box("doorJamb", jambOffset, jamb, bottom, top))
+	end
+	if bottom + openHeight < top then
+		table.insert(boxes, box("doorHeader", 0, openWidth, bottom + openHeight, top))
+	end
+	return boxes
+end
+
+-- Emits the doorway of one flagged face. `i`, `j` is the owning cell.
+local function doorway(
+	parts: { Part },
+	layout: any,
+	originX: number,
+	originZ: number,
+	style: any,
+	axis: string,
+	i: number,
+	j: number
+): ()
+	local cell = layout.cell
+	local alongX = axis == "S"
+	local bottom, top
+	if alongX then
+		bottom, top = wallSpanS(layout, i, j)
+	else
+		bottom, top = wallSpanE(layout, i, j)
+	end
+	local ownCeiling, otherCeiling = faceCeilings(layout, axis, i, j)
+	local openings = style.openings
+	local openWidth = math.min(openings.width, cell)
+	local openHeight = math.min(openings.height, math.min(ownCeiling, otherCeiling) - bottom)
+	local centre = if alongX
+		then { originX + (i - 0.5) * cell, bottom, originZ + j * cell }
+		else { originX + i * cell, bottom, originZ + (j - 0.5) * cell }
+	-- A doorway is always the plain wall surface: a damaged variant is a stain on
+	-- a run, not on a frame.
+	local record = baseSurface(style, "wall", i, j)
+	local boxes =
+		doorwayBoxes(style, record, centre, bottom, top, openWidth, openHeight, cell, alongX)
+
+	local order: any = nil
+	local moduleFor = style.moduleFor
+	if moduleFor ~= nil then
+		local found = moduleFor("doorway", zoneKey(style, i, j), top - bottom)
+		if
+			found ~= nil
+			and found.dims[1] == cell
+			and found.dims[2] == top - bottom
+			and found.dims[3] == style.wallThickness
+			and openWidth == openings.width
+			and openHeight == openings.height
+		then
+			order = found
+		end
+	end
+
+	if order == nil then
+		for _, box in ipairs(boxes) do
+			add(parts, box.kind, ownerOf(layout), box.size, box.position, record)
+		end
+		return
+	end
+
+	-- The module spec: its own box is the whole face (what a loader that cannot
+	-- place the module would get), so `fallback` replaces it with the real boxes.
+	local fallback: { Part } = {}
+	for _, box in ipairs(boxes) do
+		add(fallback, box.kind, ownerOf(layout), box.size, box.position, record)
+	end
+	add(
+		parts,
+		"doorway",
+		ownerOf(layout),
+		if alongX
+			then { cell, top - bottom, style.wallThickness }
+			else { style.wallThickness, top - bottom, cell },
+		{ centre[1], bottom + (top - bottom) / 2, centre[3] },
+		record,
+		{
+			module = {
+				id = order.id,
+				assetId = order.assetId,
+				position = { centre[1], bottom, centre[3] },
+				yaw = if alongX then 0 else 90,
+			},
+			fallback = fallback,
+		}
+	)
+end
+
 local function walls(parts: { Part }, layout: any, originX: number, originZ: number, style: any): ()
 	local n, cell, thickness = layout.n, layout.cell, style.wallThickness
 
@@ -671,6 +839,11 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				j += 1
 				continue
 			end
+			if isDoor(layout, "E", startIndex) then
+				doorway(parts, layout, originX, originZ, style, "E", i, j)
+				j += 1
+				continue
+			end
 			local bottom, top = wallSpanE(layout, i, j)
 			local start = j
 			local zone = zoneKey(style, i, j)
@@ -680,6 +853,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 					not layout.sealedE[nextIndex]
 					or reserved(layout, i, j + 1)
 					or reserved(layout, i + 1, j + 1)
+					or isDoor(layout, "E", nextIndex)
 				then
 					break
 				end
@@ -722,6 +896,11 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				i += 1
 				continue
 			end
+			if isDoor(layout, "S", startIndex) then
+				doorway(parts, layout, originX, originZ, style, "S", i, j)
+				i += 1
+				continue
+			end
 			local bottom, top = wallSpanS(layout, i, j)
 			local start = i
 			local zone = zoneKey(style, i, j)
@@ -731,6 +910,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 					not layout.sealedS[nextIndex]
 					or reserved(layout, i + 1, j)
 					or reserved(layout, i + 1, j + 1)
+					or isDoor(layout, "S", nextIndex)
 				then
 					break
 				end
@@ -1417,6 +1597,12 @@ function ChunkRenderer.describe(layout: any, options: any?): { Part }
 	style.zoned = zonedOf(layout, options)
 	style.variantFor = if options ~= nil then options.variantFor else nil
 	style.moduleFor = if options ~= nil then options.moduleFor else nil
+	if options ~= nil and options.openings ~= nil then
+		style.openings = {
+			width = options.openings.width or DEFAULTS.openings.width,
+			height = options.openings.height or DEFAULTS.openings.height,
+		}
+	end
 	style.cellX0 = layout.cx * layout.n
 	style.cellZ0 = layout.cz * layout.n
 	local parts: { Part } = {}

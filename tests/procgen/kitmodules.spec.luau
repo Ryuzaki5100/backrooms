@@ -122,6 +122,32 @@ H.test("level-0 binds columns by height and the ceiling light to a troffer", fun
 	H.eq(troffer.materialSlots[2].material, "l0.light_lens", "lens material")
 end)
 
+H.test("level-0 binds doorway to a, b, c: one per height, a cell wide, the opening fits", function()
+	local style: any = (Level0 :: any).style
+	local openings: any = (Level0 :: any).generate.openings
+	local cell = (Level0 :: any).strategy.params.cell
+	local heights: { [number]: string } = {}
+	H.eq(#style.modules.doorway, 3, "three variants")
+	for _, id in ipairs(style.modules.doorway) do
+		local module = (Catalog :: any).modules[id]
+		H.ok(module ~= nil, id .. " is in the Catalog")
+		H.eq(module.slot, "wall", id .. " is a wall-family module")
+		H.eq(module.dims[1], cell, id .. " is one cell long")
+		H.eq(module.dims[3], style.wallThickness or 1, id .. " is wall thickness thick")
+		H.ok(openings.width < module.dims[1], id .. " is wider than the opening")
+		H.ok(openings.height < module.dims[2], id .. " is taller than the opening")
+		H.eq(heights[module.dims[2]], nil, "one module per height")
+		heights[module.dims[2]] = id
+	end
+	H.eq(heights[12], "l0_wall_doorway_a", "12")
+	H.eq(heights[14], "l0_wall_doorway_b", "14")
+	H.eq(heights[16], "l0_wall_doorway_c", "16")
+	-- Every ceiling band of the level has a doorway of its height.
+	for _, band in ipairs((Level0 :: any).strategy.params.ceiling.bands) do
+		H.ok(heights[band.height] ~= nil, "a doorway for the " .. band.height .. " stud band")
+	end
+end)
+
 H.test("the level schema takes style.modules as an object", function()
 	-- The in-house validator does not check map values (as for style.kit); gen-config
 	-- rejects a non-string or unknown id as an unknown module.

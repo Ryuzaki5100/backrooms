@@ -54,9 +54,16 @@ local bindingsDecoded, bindings = pcall(function()
 end)
 
 local uploaded: { [string]: any } = {}
+-- Modules with a `doorway` socket: the opening the `doorway` binding may name.
+local hasDoorway: { [string]: boolean } = {}
 if catalogDecoded and bindingsDecoded then
 	for _, module in ipairs(catalog.modules or {}) do
 		local binding = bindings[module.id]
+		for _, socket in ipairs(module.sockets or {}) do
+			if socket.kind == "doorway" then
+				hasDoorway[module.id] = true
+			end
+		end
 		if type(binding) == "table" and binding.assetId ~= nil then
 			local materialSlots = {}
 			for _, entry in ipairs(module.materials or {}) do
@@ -102,6 +109,9 @@ end
 --   kit slot (`wall.*`)  family wall: X length one cell, Z thickness the wall thickness
 --   `column`             family pillar: footprint == pillarGrid columnStuds, one
 --                        module per height (the renderer picks the variant by height)
+--   `doorway`            family wall: X length one cell, Z the wall thickness, one
+--                        module per height (the renderer picks by the wall's height),
+--                        the opening (generate.openings) must fit inside the module
 --   `detail.<id>`        family light: <id> must be a declared detail
 local function checkModules(config: any): { string }
 	local errors: { string } = {}
@@ -119,6 +129,10 @@ local function checkModules(config: any): { string }
 	local params = if type(config.strategy) == "table" then config.strategy.params else nil
 	local cell = if type(params) == "table" then params.cell else nil
 	local thickness = style.wallThickness or 1
+	local generate = if type(config.generate) == "table" then config.generate else {}
+	local openings = if type(generate.openings) == "table" then generate.openings else {}
+	local openWidth: number? = openings.width
+	local openHeight: number? = openings.height
 	local columnStuds: { number } = {}
 	columnStudsOf(config, columnStuds)
 	local detailIds: { [string]: boolean } = {}
@@ -127,13 +141,15 @@ local function checkModules(config: any): { string }
 	end
 	for _, slot in ipairs(slots) do
 		local isColumn = slot == "column"
+		local isDoorway = slot == "doorway"
 		local detailId = string.match(slot, "^detail%.(.+)$")
 		local family = if isColumn
 			then "pillar"
 			elseif detailId ~= nil then "light"
+			elseif isDoorway then "wall"
 			else string.match(slot, "^[^.]+")
 		local heights: { [number]: string } = {}
-		if not isColumn and detailId == nil and kit[slot] == nil then
+		if not isColumn and not isDoorway and detailId == nil and kit[slot] == nil then
 			table.insert(errors, `$.style.modules.{slot}: '{slot}' is not a slot of style.kit`)
 		elseif detailId ~= nil and not detailIds[detailId] then
 			table.insert(
@@ -158,6 +174,30 @@ local function checkModules(config: any): { string }
 				)
 			elseif family == "wall" then
 				local dims = module.dims
+				if isDoorway then
+					if not hasDoorway[id] then
+						table.insert(
+							errors,
+							`{at}: module '{id}' has no doorway socket, so it has no opening`
+						)
+					end
+					if heights[dims[2]] ~= nil then
+						table.insert(
+							errors,
+							`{at}: module '{id}' has the same height {dims[2]} as '{heights[dims[2]]}'`
+						)
+					end
+					heights[dims[2]] = id
+					if
+						openWidth ~= nil
+						and (openWidth >= dims[1] or openHeight == nil or openHeight >= dims[2])
+					then
+						table.insert(
+							errors,
+							`{at}: opening {tostring(openWidth)}x{tostring(openHeight)} does not fit module '{id}' ({dims[1]}x{dims[2]})`
+						)
+					end
+				end
 				if cell == nil or dims[1] ~= cell then
 					table.insert(
 						errors,
