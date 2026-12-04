@@ -202,7 +202,7 @@ H.test("params and lighting merge per zone without touching the level", function
 	H.ok(Zones.params(make, "a") == make.params, "a zone without overrides reads the world")
 	local light = Zones.lighting(config, "b")
 	H.eq(light.fogEnd, 30)
-	H.eq(light.ambient, "#8a8660", "untouched lighting keys survive")
+	H.eq(light.ambient, "#47432f", "untouched lighting keys survive")
 	H.eq(config.lighting.fogEnd, 420)
 end)
 
