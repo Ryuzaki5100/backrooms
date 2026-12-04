@@ -103,11 +103,16 @@ local function accessors(make: any, layouts: { [string]: any })
 			return false
 		end
 		local index = cellIndex(layout, localOf(ownerX), localOf(ownerZ))
-		-- A doorway is open (task 0092): sealed for the renderer, walkable here.
+		-- A doorway (task 0092) or an arch (task 0102) is open: sealed for the
+		-- renderer, walkable here.
 		if useE then
-			return layout.sealedE[index] ~= true or (layout.doorE or NO_DOORS)[index] == true
+			return layout.sealedE[index] ~= true
+				or (layout.doorE or NO_DOORS)[index] == true
+				or (layout.archE or NO_DOORS)[index] == true
 		end
-		return layout.sealedS[index] ~= true or (layout.doorS or NO_DOORS)[index] == true
+		return layout.sealedS[index] ~= true
+			or (layout.doorS or NO_DOORS)[index] == true
+			or (layout.archS or NO_DOORS)[index] == true
 	end
 
 	-- Floor Y a cell presents on a face looking `side` (+1 / -1) along `axis`;
@@ -179,7 +184,7 @@ function Metrics.compute(make: any, layouts: { [string]: any }, options: any?): 
 	local sampleStride = opts.sightlineStride or 1
 
 	local cells, openCells, solidCells = 0, 0, 0
-	local wallFaces, wallLength, doorFaces = 0, 0, 0
+	local wallFaces, wallLength, doorFaces, archFaces = 0, 0, 0, 0
 	for _, layout in pairs(layouts) do
 		for index = 1, layout.n * layout.n do
 			cells += 1
@@ -194,12 +199,16 @@ function Metrics.compute(make: any, layouts: { [string]: any }, options: any?): 
 				local at = cellIndex(layout, i, j)
 				if (layout.doorE or NO_DOORS)[at] then
 					doorFaces += 1
+				elseif (layout.archE or NO_DOORS)[at] then
+					archFaces += 1
 				elseif layout.sealedE[at] then
 					wallFaces += 1
 					wallLength += cell
 				end
 				if (layout.doorS or NO_DOORS)[at] then
 					doorFaces += 1
+				elseif (layout.archS or NO_DOORS)[at] then
+					archFaces += 1
 				elseif layout.sealedS[at] then
 					wallFaces += 1
 					wallLength += cell
@@ -334,6 +343,7 @@ function Metrics.compute(make: any, layouts: { [string]: any }, options: any?): 
 		sightSamples = samples,
 		wallFaces = wallFaces,
 		doorFaces = doorFaces,
+		archFaces = archFaces,
 		wallLength = wallLength,
 	}
 end

@@ -2,10 +2,10 @@
 
 -- Arch rooms (task 0094): the `arches` zone of Level 0. Lore: 60-lore/levels/level-0.md
 -- (Arches row, deep-wet carpet, "arch rooms ~6%, small, often at dead ends", exempt
--- from Peripheral Shift). An arch face is a sealed wall the renderer builds see-through
--- (posts and a lintel, no half wall); the walk graph and metrics still read it as the
--- wall it is. Task 0102: arches come low (12), standard (16) and huge (36, raised
--- ceiling), always with a walkable opening and a smooth curve.
+-- from Peripheral Shift). An arch face stays `sealed` in the layout (like a door) but
+-- is always walkable (task 0102): the walk graph, closure and metrics read it as open
+-- and the renderer builds a smooth curved opening. Arches come low (12), standard
+-- (16) and huge (36, raised ceiling).
 
 local H = require("../harness")
 local OpenAdditive = require("../../src/shared/procgen/strategies/OpenAdditive")
@@ -249,7 +249,7 @@ H.test("arch faces are interior, seam-pure, and never doors or hanging walls", f
 	H.ok(checked > 0, "arch faces exist")
 end)
 
-H.test("arch faces stay sealed in the walk graph, closure and metrics", function()
+H.test("arch faces are open in the walk graph, closure and metrics", function()
 	local config = wrapConfig()
 	local checked = 0
 	for seed = 1, 24 do
@@ -266,31 +266,40 @@ H.test("arch faces stay sealed in the walk graph, closure and metrics", function
 						if face[3][index] then
 							checked += 1
 							H.ok(
-								ChunkLayout.isWall(
+								not ChunkLayout.isWall(
 									layout,
 									face[1],
 									index % n == 0 and n or index % n,
 									math.ceil(index / n)
 								),
-								"an arch is a wall"
+								"an arch is not a wall"
 							)
-							H.eq(table.find(graph.adj[index], index + face[2]), nil, "not walkable")
+							H.ok(
+								table.find(graph.adj[index], index + face[2]) ~= nil,
+								"an arch face is a graph edge"
+							)
 						end
 					end
 				end
 			end
 		end
-		-- Metrics read the same walls with the flags stripped: arches change nothing
-		-- about connectivity, regions or the wall count.
+		-- Metrics read the same faces with the flags stripped: an arch is open, so it
+		-- can only join regions, and its faces leave the wall count for `archFaces`.
 		local with = Metrics.compute(make, layouts, { sightlineStride = 12 })
+		local archCount = 0
 		for _, layout in pairs(layouts) do
 			for index = 1, layout.n * layout.n do
+				archCount += (if layout.archE[index] then 1 else 0) + (if layout.archS[index]
+					then 1
+					else 0)
 				layout.archE[index], layout.archS[index] = false, false
 			end
 		end
 		local without = Metrics.compute(make, layouts, { sightlineStride = 12 })
-		H.eq(with.regions, without.regions, "regions unchanged")
-		H.eq(with.wallFaces, without.wallFaces, "arch faces count as walls")
+		H.ok(with.regions <= without.regions, "arches never split a region")
+		H.eq(with.archFaces, archCount, "arch faces counted")
+		H.eq(without.archFaces, 0, "no arch faces once stripped")
+		H.eq(with.wallFaces, without.wallFaces - archCount, "arch faces leave the wall count")
 		H.eq(with.doorFaces, without.doorFaces, "no door taken")
 	end
 	H.ok(checked > 0, "arch faces were checked")

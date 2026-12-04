@@ -823,9 +823,10 @@ local function doorway(
 	)
 end
 
--- Arches (task 0094). A face flagged `archE` / `archS` stays `sealed` for every
--- other reader (it is not walkable) and renders as an arch: see-through, a half
--- opening with a post at each end. The wall run is broken at the face, as at a door.
+-- Arches (task 0094). A face flagged `archE` / `archS` stays `sealed` for
+-- the renderer and is open to every walk, metric and clearing check, like a
+-- doorway (task 0102). It renders as an arch: a smooth curved opening with a post
+-- at each end. The wall run is broken at the face, as at a door.
 -- The opening is always walkable (task 0102): there is no half wall at the floor.
 --
 --   module     `moduleFor("arch", zone, span)` offers the multi-part module (one cell

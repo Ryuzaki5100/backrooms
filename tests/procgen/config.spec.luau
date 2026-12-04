@@ -363,6 +363,14 @@ local function ceilingConfig(chunks: number, ceiling: any, heights: any): any
 	config.world.boundaryMode = "wrap"
 	config.strategy.params.ceiling = ceiling
 	config.strategy.params.heights = heights
+	-- A zone can carry its own ceiling bands (the arch zone, task 0102); clear them
+	-- so the draw under test sees only the global ceiling.
+	for _, zoneType in pairs(config.zones and config.zones.types or {}) do
+		local params = zoneType.overrides and zoneType.overrides.params
+		if params ~= nil then
+			params.ceiling = nil
+		end
+	end
 	return config
 end
 

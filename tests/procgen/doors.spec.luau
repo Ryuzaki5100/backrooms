@@ -375,7 +375,11 @@ H.test("the walk graph and metrics treat a door as open", function()
 		end
 	end
 	H.eq(metrics.doorFaces, doors, "door faces counted")
-	H.eq(metrics.wallFaces + metrics.doorFaces, sealed, "doors are not wall faces")
+	H.eq(
+		metrics.wallFaces + metrics.doorFaces + metrics.archFaces,
+		sealed,
+		"doors and arches are not wall faces"
+	)
 end)
 
 H.test("a hand-built door joins two cells; a layout without door tables still walks", function()
@@ -709,10 +713,10 @@ H.test("a plain wall keeps its run; a share of 0 renders no doorway at all", fun
 end)
 
 -- The rendered world matches the flags 1:1, with and without modules.
-local function checkRendered(seed: number, moduleFor: any?): (number, number)
+local function checkRendered(seed: number, moduleFor: any?): (number, number, number)
 	local make = world(seed, SHARE, "wrap")
 	local n, cell = make.n, make.cell
-	local doors, walled = 0, 0
+	local doors, walled, archs = 0, 0, 0
 	for cz = 0, 2 do
 		for cx = 0, 2 do
 			local layout = OpenAdditive.layout(make, cx, cz)
@@ -722,7 +726,12 @@ local function checkRendered(seed: number, moduleFor: any?): (number, number)
 			local solids = {}
 			local doorPieces = 0
 			for _, part in ipairs(parts) do
-				if part.kind == "doorway" then
+				if part.kind == "arch" then
+					-- A module's own box is the lintel: its pieces are the fallback.
+					for _, piece in ipairs(part.fallback) do
+						table.insert(solids, piece)
+					end
+				elseif part.kind == "doorway" then
 					doorPieces += 1
 					-- A module's own box is the whole face: its pieces are the fallback.
 					for _, piece in ipairs(part.fallback) do
@@ -755,6 +764,22 @@ local function checkRendered(seed: number, moduleFor: any?): (number, number)
 									where .. ": solid in a door opening"
 								)
 							end
+						elseif if face == "E" then layout.archE[index] else layout.archS[index] then
+							-- An arch is always walkable (task 0102): nothing solid at the
+							-- face centre, at knee height or above a character's head.
+							local centre = if face == "E"
+								then { originX + i * cell, originZ + (j - 0.5) * cell }
+								else { originX + (i - 0.5) * cell, originZ + j * cell }
+							for _, lift in ipairs({ 0.5, 8.5 }) do
+								local point = { centre[1], layout.floorY[index] + lift, centre[2] }
+								for _, part in ipairs(solids) do
+									H.ok(
+										not contains(part, point),
+										where .. ": solid in an arch opening"
+									)
+								end
+							end
+							archs += 1
 						elseif sealed then
 							local reserved = layout.templateCell[index]
 								or (face == "E" and i < n and layout.templateCell[ChunkLayout.index(
@@ -810,18 +835,19 @@ local function checkRendered(seed: number, moduleFor: any?): (number, number)
 			)
 		end
 	end
-	return doors, walled
+	return doors, walled, archs
 end
 
 H.test("rendered openings match the door flags 1:1 (primitives)", function()
 	for _, seed in ipairs({ 42, 1337 }) do
-		local doors, walled = checkRendered(seed, nil)
+		local doors, walled, archs = checkRendered(seed, nil)
 		print(
 			string.format(
-				"  [doorway] seed %d: %d openings, %d sealed faces walled",
+				"  [doorway] seed %d: %d openings, %d sealed faces walled, %d arch openings",
 				seed,
 				doors,
-				walled
+				walled,
+				archs
 			)
 		)
 		H.ok(doors > 0 and walled > 0, "the sweep saw doors and walls")

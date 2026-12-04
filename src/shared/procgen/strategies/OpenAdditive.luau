@@ -1134,10 +1134,11 @@ local function applyDoors(make: any, layout: any): number
 end
 
 -- Arches (task 0094). An arch zone (`zones.types[].overrides.arch.share`) turns a
--- share of its eligible interior wall faces into arch faces: see-through (a half
--- wall plus posts) and NOT walkable. The face stays `sealed` and is never a door,
--- so `WalkGraph`, `connect` and `Metrics` read it as the wall it is; only the
--- renderer builds it differently. It is seam-pure the way `applyDoors` is: a hash
+-- share of its eligible interior wall faces into arch faces: a smooth curved
+-- opening, always walkable (task 0102). The face stays `sealed` and is never a
+-- door, but every reader that treats a doorway as open treats an arch as open
+-- (`WalkGraph`, `ChunkLayout.isWall`, `Metrics`); the renderer builds the curve.
+-- It is seam-pure the way `applyDoors` is: a hash
 -- of the face's canonical wall line and the owning cell, no RNG draw, and a face
 -- on the chunk border is skipped (its far cell is the neighbour's). It runs after
 -- `applyDoors` and never takes a doorway, so a level with arches reads the same
