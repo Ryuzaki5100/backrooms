@@ -16,7 +16,10 @@ local Schema = require("../../tools/Schema")
 local Catalog = require("../../src/config/assets/Catalog")
 local Level0 = require("../../src/config/levels/Level_0")
 
-local MODULE = { id = "l0_wall_straight_a", assetId = "85894840277139", dims = { 16, 12, 1 } }
+local WALL_ASSET_ID: string =
+	serde.decode("json", fs.readFile("config/assets/bindings.json")).l0_wall_straight_a.assetId
+
+local MODULE = { id = "l0_wall_straight_a", assetId = WALL_ASSET_ID, dims = { 16, 12, 1 } }
 
 local function json(path: string): any
 	return serde.decode("json", fs.readFile(path))
@@ -81,7 +84,7 @@ H.test("Catalog holds exactly the uploaded modules, from catalog.json and bindin
 		count += 1
 	end
 	H.eq(count, expected, "no module beyond the uploaded ones")
-	H.eq((Catalog :: any).modules.l0_wall_straight_a.assetId, "85894840277139", "the L0 wall asset")
+	H.eq((Catalog :: any).modules.l0_wall_straight_a.assetId, WALL_ASSET_ID, "the L0 wall asset")
 end)
 
 H.test("level-0 binds wall.straight to an uploaded module that fits a cell", function()

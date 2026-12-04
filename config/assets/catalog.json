@@ -249,14 +249,14 @@
         },
         {
           "slot": "lens",
-          "material": "l0.ceiling"
+          "material": "l0.light_lens"
         }
       ],
       "tris": 72,
       "collision": "none",
       "provenance": {
         "class": "reference-supported",
-        "ref": "level-0-kit.md section 3 light.troffer_on: frame 2.14 x 4.3 x 0.4 [reference-supported: oglevel0.jpg]; lens Neon colour pending a materials.json key"
+        "ref": "level-0-kit.md section 3 light.troffer_on: frame 2.14 x 4.3 x 0.4 [reference-supported: oglevel0.jpg]; lens Neon colour #F2F5E6 via materials.json key l0.light_lens"
       }
     },
     {

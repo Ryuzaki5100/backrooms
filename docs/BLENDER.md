@@ -72,8 +72,8 @@ Units: 1 Blender unit = 1 stud; Blender Z-up, FBX exported Y-up / -Z forward. Di
 (floor centre) and sizes come from `config/scale.json`, never hardcoded.
 
 FBX export scale: `kit.export_fbx` passes `global_scale=0.01`. Blender writes 1 BU as 100 cm and
-Studio imported the first export (asset 87363447588215) 100x too large (1600x1200x100). After the
-fix (asset 80850133682659) the MeshPart measured Size 16, 12, 1 in Studio (X = length, Y = height,
+Studio imported the first export 100x too large (1600x1200x100). After the
+fix (current asset ids: `config/assets/bindings.json`) the MeshPart measured Size 16, 12, 1 in Studio (X = length, Y = height,
 Z = thickness), so Blender stays in studs and catalog dims hold.
 
 Run via MCP (GUI Blender, server started): `execute_blender_code` with
