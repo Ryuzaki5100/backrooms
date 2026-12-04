@@ -12,7 +12,7 @@
       "id": "l0_wall_straight_a",
       "kit": "l0",
       "slot": "wall",
-      "status": "modelled",
+      "status": "uploaded",
       "source": "assets/blender/l0/l0_wall_straight_a.py",
       "blend": "assets/blender/l0/l0_wall_straight_a.blend",
       "dims": [16, 12, 1],
