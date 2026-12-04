@@ -5,7 +5,8 @@ Run inside Blender (GUI via MCP, or `blender --background --python <module>.py`)
 Units: 1 Blender unit == 1 Roblox stud. Blender is Z-up, the FBX is exported
 Y-up / -Z forward, so a module's Blender (x, y, z) becomes Roblox (x, z, -y).
 Catalog dims are [x, height, depth] in Roblox order: Blender (X, Z, Y) extents.
-Check by import size in Studio later (FBX global scale is kept at 1.0).
+FBX export uses global_scale=0.01 (see export_fbx): Studio reads FBX units as cm and
+imports 100x too large otherwise (measured 1600x1200x100 for a 16x12x1 module).
 Pivot: floor centre (origin at the centre of the footprint, z = 0 is the floor).
 """
 
@@ -126,7 +127,10 @@ def export_fbx(module_id, objs):
         use_selection=True,
         object_types={"MESH", "EMPTY"},
         apply_scale_options="FBX_SCALE_NONE",
-        global_scale=1.0,
+        # Blender writes 1 BU as 100 cm; Studio then imports it 100x too large (1600x1200x100
+        # measured for the 16x12x1 wall). 0.01 on the FBX global scale fixes it while the
+        # Blender scene stays in studs, so catalog dims remain true.
+        global_scale=0.01,
         apply_unit_scale=True,
         bake_space_transform=True,
         axis_forward="-Z",
