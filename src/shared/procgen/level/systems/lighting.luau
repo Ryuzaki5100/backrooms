@@ -233,8 +233,49 @@ local function drop(parent: any, name: string)
 	end
 end
 
-function lighting.apply(profile: Profile)
-	local service: any = game:GetService("Lighting")
+local STRAY_CLASSES = {
+	"Atmosphere",
+	"BloomEffect",
+	"ColorCorrectionEffect",
+	"ColorGradingEffect",
+	"BlurEffect",
+	"SunRaysEffect",
+	"DepthOfFieldEffect",
+}
+
+local function owned(name: string): boolean
+	return string.sub(name, 1, 6) == "Noclip" or string.sub(name, 1, 9) == "Camcorder"
+end
+
+-- The level owns Lighting: destroys every atmosphere or post effect child that is not
+-- named Noclip* / Camcorder* (baseplate template leftovers). A Sky is left alone
+-- unless `replaceSky`. Returns the removed instances' names.
+function lighting.sweep(service: any, replaceSky: boolean?): { string }
+	local classes: { string } = table.clone(STRAY_CLASSES)
+	if replaceSky == true then
+		table.insert(classes, "Sky")
+	end
+	local removed: { string } = {}
+	for _, instance in ipairs(service:GetChildren()) do
+		if not owned(instance.Name) then
+			for _, className in ipairs(classes) do
+				if instance.ClassName == className then
+					table.insert(removed, `{instance.ClassName} {instance.Name}`)
+					instance:Destroy()
+					break
+				end
+			end
+		end
+	end
+	return removed
+end
+
+function lighting.apply(profile: Profile, target: any?)
+	local service: any = target or game:GetService("Lighting")
+	local removed = lighting.sweep(service)
+	if #removed > 0 then
+		print(`[lighting] removed stray Lighting children: {table.concat(removed, ", ")}`)
+	end
 	service.ClockTime = profile.clockTime
 	service.Brightness = profile.brightness
 	service.Ambient = color(profile.ambient)
