@@ -213,7 +213,7 @@ local function checkModules(config: any): { string }
 						`{at}: module '{id}' length {dims[1]} does not fit one cell ({tostring(cell)})`
 					)
 				end
-				if dims[3] ~= thickness then
+				if type(thickness) == "number" and dims[3] ~= thickness then
 					table.insert(
 						errors,
 						`{at}: module '{id}' thickness {dims[3]} does not fit the wall thickness {thickness}`

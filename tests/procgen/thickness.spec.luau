@@ -261,9 +261,10 @@ H.test("the renderer builds walls of different thickness, constant per part", fu
 	H.ok(seen[0.5] ~= nil or seen[0.75] ~= nil, "thin walls appear")
 end)
 
-H.test("a wall run is cut at segment boundaries and never longer than a segment", function()
+H.test("a wall run is cut only where the thickness changes, not at every segment", function()
 	local make = demo(42)
 	local limit = MIX.segmentCells * 16
+	local longest = 0
 	for cz = 0, 2 do
 		for cx = 0, 2 do
 			local layout = OpenAdditive.layout(make, cx, cz)
@@ -273,13 +274,102 @@ H.test("a wall run is cut at segment boundaries and never longer than a segment"
 			)
 			for _, part in ipairs(parts) do
 				if isWall(part) and part.kind == "wall" and part.owner:sub(1, 6) == "chunk:" then
-					local length = math.max(part.size[1], part.size[3])
-					-- length is a multiple of the cell, at most one segment
-					H.ok(length <= limit + 0.001, "run length " .. length)
+					longest = math.max(longest, math.max(part.size[1], part.size[3]))
 				end
 			end
 		end
 	end
+	-- Neighbouring segments often draw the same band; their runs now join.
+	H.ok(longest > limit, "a run spans more than one segment: " .. longest)
+end)
+
+-- A chunk with a 1 stud S wall run along z = 2 cells and a perpendicular E wall
+-- of the given thickness meeting a doorway or arch on it.
+local function junction(kind: string, perp: number): any
+	local layout = ChunkLayout.new(0, 0, 4, 16)
+	for index = 1, 16 do
+		layout.height[index] = 12
+	end
+	ChunkLayout.seal(layout, "E", 2, 2, true)
+	ChunkLayout.seal(layout, "E", 2, 3, true)
+	ChunkLayout.seal(layout, "S", 3, 2, true)
+	if kind == "arch" then
+		layout.archS = layout.archS or {}
+		layout.archS[ChunkLayout.index(4, 3, 2)] = true
+	else
+		layout.doorS = layout.doorS or {}
+		layout.doorS[ChunkLayout.index(4, 3, 2)] = true
+	end
+	return ChunkRenderer.describe(layout, {
+		style = { budget = 500, wallThickness = { min = perp, max = perp } },
+	})
+end
+
+H.test("a thick perpendicular wall never pokes into a doorway or arch opening", function()
+	-- The E wall on x = 32 meets the S face of cell (3, 2): the opening's west edge is
+	-- x = 32 + jamb (door, 3) or 32 + post (arch, 1.5). A 4 stud wall reaches to 34.
+	local function edge(kind: string, perp: number): number
+		local widest = 0
+		for _, part in ipairs(junction(kind, perp)) do
+			if part.kind == "doorJamb" or part.kind == "archPost" then
+				if part.position[1] < 40 then
+					widest = math.max(widest, part.size[1])
+				end
+			end
+		end
+		return widest
+	end
+	H.eq(edge("door", 4), 3, "a 4 stud wall stays inside the 3 stud jamb")
+	H.eq(edge("arch", 4), 2, "the post grows to the wall's half thickness")
+	H.eq(edge("arch", 1), 1.5, "a thin wall leaves the post alone")
+	H.eq(edge("arch", 2), 1.5, "a 2 stud wall reaches 1, inside the post")
+end)
+
+H.test("an arch module thinner than the wall falls back to primitives", function()
+	local function archModules(wall: number, moduleThickness: number): number
+		local parts = junction("arch", wall)
+		local layout = ChunkLayout.new(0, 0, 4, 16)
+		for index = 1, 16 do
+			layout.height[index] = 12
+		end
+		ChunkLayout.seal(layout, "S", 3, 2, true)
+		layout.archS = {}
+		layout.archS[ChunkLayout.index(4, 3, 2)] = true
+		parts = ChunkRenderer.describe(layout, {
+			style = { budget = 500, wallThickness = { min = wall, max = wall } },
+			moduleFor = function(role: string)
+				if role == "arch" then
+					return { id = "a", assetId = "1", dims = { 16, 9, moduleThickness } }
+				end
+				return nil
+			end,
+		})
+		local count = 0
+		for _, part in ipairs(parts) do
+			if part.module ~= nil then
+				count += 1
+			end
+		end
+		return count
+	end
+	H.eq(archModules(1, 1.5), 1, "a thicker module frames a thin wall")
+	H.eq(archModules(1.5, 1.5), 1, "an equal module fits")
+	H.eq(archModules(3, 3), 1, "a module as thick as the wall fits")
+	H.eq(archModules(3, 1.5), 0, "a thinner module falls back to boxes")
+end)
+
+H.test("the style validator needs 4 studs clear beside the thickest band", function()
+	local function problems(value: any, cell: number?): { string }
+		return style.validate(nil, {
+			style = { wallThickness = value },
+			strategy = { params = { cell = cell } },
+		})
+	end
+	H.eq(#problems(MIX, 16), 0, "16 - 3 is plenty")
+	H.eq(#problems({ min = 1, max = 4 }, 16), 0, "16 - 4 = 12")
+	H.ok(#problems({ min = 1, max = 4 }, 7) > 0, "7 - 4 leaves 3")
+	H.eq(#problems({ min = 1, max = 3 }, 7), 0, "7 - 3 leaves 4")
+	H.ok(#problems(2, 5) > 0, "a number is checked too")
 end)
 
 H.test("doorway and arch pieces take the segment thickness", function()
