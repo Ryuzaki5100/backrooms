@@ -281,29 +281,29 @@
   "lighting": {
     "clockTime": 13,
     "brightness": 2.5,
-    "ambient": "#7a7444",
-    "outdoorAmbient": "#7a7444",
-    "fogStart": 20,
-    "fogEnd": 80,
+    "ambient": "#8a8660",
+    "outdoorAmbient": "#8a8660",
+    "fogStart": 120,
+    "fogEnd": 420,
     "fogColor": "#3a3620",
-    "exposure": 0.5,
+    "exposure": 0.6,
     "globalShadows": true,
     "environmentDiffuseScale": 0.3,
     "environmentSpecularScale": 0.1,
     "bloom": 0.25,
     "atmosphere": {
-      "density": 0.4,
+      "density": 0.12,
       "offset": 0,
       "color": "#d8cf7a",
       "decay": "#8a8030",
       "glare": 0,
-      "haze": 1.6
+      "haze": 0.5
     },
     "colorCorrection": {
       "brightness": 0.0,
       "contrast": 0.05,
-      "saturation": -0.05,
-      "tintColor": "#fff0b4"
+      "saturation": -0.12,
+      "tintColor": "#fff6d6"
     }
   },
   "zones": {
@@ -443,7 +443,7 @@
     {
       "id": "ceiling_light",
       "lightGrid": {
-        "pitch": 2,
+        "pitch": 1,
         "offWeight": 0.1,
         "missingWeight": 0.03,
         "dimZone": {

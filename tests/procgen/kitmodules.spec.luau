@@ -387,6 +387,32 @@ H.test("a ceiling_light detail orders the troffer flush under the ceiling", func
 	)
 end)
 
+H.test("every other lit troffer is a lens-only primitive without a module (task 0104)", function()
+	local layout = lightLayout()
+	-- Global cell (2, 3) is odd, so the fixture above is lit. (3, 4) -> (2, 4) is even.
+	table.insert(
+		layout.details,
+		{ id = "ceiling_light", cellX = 3, cellZ = 5, x = 40, z = 72, y = 11.7 }
+	)
+	local parts = describe(layout, lightProvider)
+	local frames = ofKind(parts, "detail")
+	H.eq(#frames, 2, "both fixtures keep a body")
+	local withModule, without = 0, 0
+	for _, part in ipairs(frames) do
+		if part.module ~= nil then
+			withModule += 1
+		else
+			without += 1
+		end
+	end
+	H.eq(withModule, 1, "one troffer carries the module (and its SurfaceLight)")
+	H.eq(without, 1, "the other is a primitive")
+	local lenses = ofKind(parts, "detailLens")
+	H.eq(#lenses, 1, "the unlit fixture keeps an emissive lens")
+	H.eq(lenses[1].material, "Neon", "lens is emissive")
+	H.eq(lenses[1].canCollide, false, "lens does not collide")
+end)
+
 H.test("details stay out of a non-debug build without a provider", function()
 	local layout = lightLayout()
 	H.eq(#ofKind(describe(layout), "detail"), 0, "no provider, no details")
