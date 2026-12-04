@@ -3,3 +3,12 @@
 *.rbxl binary
 *.luau text eol=lf
 *.json text eol=lf
+
+# Asset sources live in Git LFS: Blender scenes and source textures.
+# Exports (FBX/OBJ) are build outputs and are not tracked at all (see .gitignore).
+# *.blend1 is a Blender backup and is ignored, not stored.
+*.blend filter=lfs diff=lfs merge=lfs -text
+assets/**/*.png filter=lfs diff=lfs merge=lfs -text
+assets/**/*.tga filter=lfs diff=lfs merge=lfs -text
+assets/**/*.exr filter=lfs diff=lfs merge=lfs -text
+assets/**/*.psd filter=lfs diff=lfs merge=lfs -text

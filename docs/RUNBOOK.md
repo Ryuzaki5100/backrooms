@@ -347,6 +347,23 @@ An **opening** is a part whose render spec has an `opening` field (`hole`,
 name. The audit sees through it, and an escape that crosses its volume is counted
 under `openings`, not `gaps`. Nothing emits openings yet.
 
+## Asset sources and Git LFS
+
+Blender scenes (`*.blend`) and source textures under `assets/` (`*.png`, `*.tga`,
+`*.exr`, `*.psd`) are stored with Git LFS. `.gitattributes` sets the rules; the
+repository hooks are installed with `git lfs install --local` (run it once inside
+`devenv shell`, which provides `git-lfs`). The LFS pointer lands in git and the
+binary lives on the GitHub remote.
+
+Not stored: `*.blend1` and `*.blend@` (Blender backups) are ignored, and
+`assets/exports/` (FBX/OBJ exports) is ignored because exports are build outputs.
+
+Check what LFS holds with `git lfs ls-files`. Check a path's routing with
+`git check-attr filter -- assets/blender/x.blend` (it should report `lfs`).
+
+GitHub free quota: 1 GB of LFS storage and 1 GB of LFS bandwidth per month. Keep
+sources lean and do not commit large exports.
+
 ---
 
 ## 12. Reference

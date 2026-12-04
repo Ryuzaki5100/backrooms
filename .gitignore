@@ -6,6 +6,11 @@
 # Binary place files: only the XML .rbxlx form is tracked
 *.rbxl
 
+# Asset sources: Blender backups are not stored; exports are build outputs
+*.blend1
+*.blend@
+/assets/exports/
+
 # Tool state
 /.devenv/
 devenv.local.nix
