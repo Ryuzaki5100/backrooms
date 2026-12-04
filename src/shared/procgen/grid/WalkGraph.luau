@@ -51,6 +51,15 @@
 --     with identical axis, dir, lowY and highY ("ramp"); any other neighbour
 --     is a drop from a slope and is not an edge.
 --
+-- Wall thickness (task 0103): walls are centred on their face, so a wall of
+-- thickness t reaches t / 2 into each neighbour and never changes which faces the
+-- graph treats as open: edges depend on sealing, doors, arches and floors only.
+-- `WalkGraph.clearWidth(layout, thickness, seed?)` is the narrowest a cell gets
+-- between two opposing walls of the thickest kind (cell - max thickness);
+-- `WalkGraph.blockedByThickness(layout, thickness, seed?, minClear?)` lists the
+-- walkable cells narrower than `minClear` (default 4 studs, twice a character).
+-- A well-formed level has none, so thick walls cannot pinch a walkable cell shut.
+--
 -- unbridgedRises lists the interior faces between walkable cells that are NOT
 -- sealed, rise by more than stepMax, and are not edges: the "open cliffs" the
 -- renderer leaves blank (ADR 0031 D61/D62).
@@ -75,6 +84,7 @@ export type Component = { cells: { number }, size: number }
 export type Rise = { a: number, b: number, axis: string, rise: number }
 
 local DEFAULT_STEP_MAX = 1
+local DEFAULT_MIN_CLEAR = 4
 
 local function stepMaxOf(opts: any?): number
 	if opts ~= nil and opts.stepMax ~= nil then
@@ -250,6 +260,50 @@ function WalkGraph.unbridgedRises(layout: any, opts: any?): { Rise }
 		end
 	end)
 	return result
+end
+
+-- Narrowest clear width of a cell between two opposing walls (task 0103).
+function WalkGraph.clearWidth(layout: any, thickness: any, seed: number?): number
+	local spec = LayoutModule.thicknessSpec(thickness, seed)
+	return LayoutModule.clearWidth(spec, layout.cell)
+end
+
+-- Walkable cells with a wall on two opposite sides whose clear width is under
+-- `minClear`. Cells with only one wall on an axis, or none, keep the full cell.
+function WalkGraph.blockedByThickness(
+	layout: any,
+	thickness: any,
+	seed: number?,
+	minClear: number?
+): { number }
+	local spec = LayoutModule.thicknessSpec(thickness, seed)
+	local limit = minClear or DEFAULT_MIN_CLEAR
+	local n = layout.n
+	local out = {}
+	local function reach(axis: string, i: number, j: number): number
+		if i < 1 or j < 1 or i > n or j > n then
+			return 0
+		end
+		local index = LayoutModule.index(n, i, j)
+		local sealed = if axis == "E" then layout.sealedE[index] else layout.sealedS[index]
+		if sealed ~= true then
+			return 0
+		end
+		return (LayoutModule.faceThickness(spec, layout, axis, i, j)) / 2
+	end
+	for j = 1, n do
+		for i = 1, n do
+			local index = LayoutModule.index(n, i, j)
+			if isWalkable(layout, index) then
+				local across = layout.cell - reach("E", i - 1, j) - reach("E", i, j)
+				local along = layout.cell - reach("S", i, j - 1) - reach("S", i, j)
+				if across < limit or along < limit then
+					table.insert(out, index)
+				end
+			end
+		end
+	end
+	return out
 end
 
 return WalkGraph

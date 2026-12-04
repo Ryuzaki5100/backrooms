@@ -27,6 +27,9 @@
 -- for the largest region is always reported as `largestRegionShare`.
 
 local World = if script ~= nil then require(script.Parent.World) else require("./World")
+local ChunkLayout = if script ~= nil
+	then require(script.Parent.grid.ChunkLayout)
+	else require("./grid/ChunkLayout")
 local Terrain = if script ~= nil
 	then require(script.Parent.features.Terrain)
 	else require("./features/Terrain")
@@ -185,6 +188,12 @@ function Metrics.compute(make: any, layouts: { [string]: any }, options: any?): 
 
 	local cells, openCells, solidCells = 0, 0, 0
 	local wallFaces, wallLength, doorFaces, archFaces = 0, 0, 0, 0
+	-- Floor area the walls take (task 0103): each wall face is `cell` long and as
+	-- thick as its segment, so a level with thick and thin walls is not measured
+	-- as if every wall were one thickness. `opts.wallThickness` is a number or a
+	-- distribution; `opts.thicknessSeed` is the level seed.
+	local thickness = ChunkLayout.thicknessSpec(opts.wallThickness or 1, opts.thicknessSeed)
+	local wallArea = 0
 	for _, layout in pairs(layouts) do
 		for index = 1, layout.n * layout.n do
 			cells += 1
@@ -204,6 +213,7 @@ function Metrics.compute(make: any, layouts: { [string]: any }, options: any?): 
 				elseif layout.sealedE[at] then
 					wallFaces += 1
 					wallLength += cell
+					wallArea += cell * (ChunkLayout.faceThickness(thickness, layout, "E", i, j))
 				end
 				if (layout.doorS or NO_DOORS)[at] then
 					doorFaces += 1
@@ -212,6 +222,7 @@ function Metrics.compute(make: any, layouts: { [string]: any }, options: any?): 
 				elseif layout.sealedS[at] then
 					wallFaces += 1
 					wallLength += cell
+					wallArea += cell * (ChunkLayout.faceThickness(thickness, layout, "S", i, j))
 				end
 			end
 		end
@@ -318,7 +329,7 @@ function Metrics.compute(make: any, layouts: { [string]: any }, options: any?): 
 	end
 
 	local footprint = cells * cell * cell
-	local walkable = openCells * cell * cell - wallLength * (opts.wallThickness or 1)
+	local walkable = openCells * cell * cell - wallArea
 
 	return {
 		cells = cells,
@@ -345,6 +356,8 @@ function Metrics.compute(make: any, layouts: { [string]: any }, options: any?): 
 		doorFaces = doorFaces,
 		archFaces = archFaces,
 		wallLength = wallLength,
+		wallArea = wallArea,
+		meanWallThickness = if wallLength > 0 then wallArea / wallLength else thickness.base,
 	}
 end
 

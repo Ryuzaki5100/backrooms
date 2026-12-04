@@ -178,8 +178,13 @@ end
 
 local function styleOf(style: any, surfaces: any): any
 	local s = style or {}
+	-- `wallThickness` is a number or a distribution (task 0103); `wallThickness`
+	-- below stays the number every non-wall reader uses (the base thickness).
+	local thickness =
+		LayoutModule.thicknessSpec(s.wallThickness or DEFAULTS.wallThickness, s.thicknessSeed)
 	return {
-		wallThickness = s.wallThickness or DEFAULTS.wallThickness,
+		wallThickness = thickness.base,
+		thickness = thickness,
 		budget = budgetOf(s.budget),
 		openings = {
 			width = (s.openings and s.openings.width) or DEFAULTS.openings.width,
@@ -239,6 +244,19 @@ local function zoneKey(style: any, i: number, j: number): string?
 		return nil
 	end
 	return zoned.at(i, j)
+end
+
+-- Thickness and segment of the face `axis` ("E" | "S") owned by cell (i, j)
+-- (task 0103). With a single-number style the segment is always 0, so runs are
+-- never cut by it.
+local function faceThickness(
+	style: any,
+	layout: any,
+	axis: string,
+	i: number,
+	j: number
+): (number, number)
+	return LayoutModule.faceThickness(style.thickness, layout, axis, i, j)
 end
 
 -- The surface record for `role` on the zone of cell (i, j). With a variant
@@ -590,7 +608,8 @@ local function moduleOrder(
 	bottom: number,
 	top: number,
 	position: { number },
-	alongX: boolean
+	alongX: boolean,
+	thickness: number
 ): any?
 	local moduleFor = style.moduleFor
 	if moduleFor == nil then
@@ -606,7 +625,7 @@ local function moduleOrder(
 		return nil
 	end
 	local dims = found.dims
-	if length ~= dims[1] or top - bottom ~= dims[2] or style.wallThickness ~= dims[3] then
+	if length ~= dims[1] or top - bottom ~= dims[2] or thickness ~= dims[3] then
 		return nil
 	end
 	return {
@@ -709,16 +728,15 @@ end
 -- (x, z); `alongX` is true for an S face (the wall runs along X). Offsets are
 -- along the wall; the box thickness is across it.
 local function doorwayBoxes(
-	style: any,
 	centre: { number },
 	bottom: number,
 	top: number,
 	openWidth: number,
 	openHeight: number,
 	cell: number,
-	alongX: boolean
+	alongX: boolean,
+	thickness: number
 ): { { kind: string, size: { number }, position: { number } } }
-	local thickness = style.wallThickness
 	local jamb = (cell - openWidth) / 2
 	local jambOffset = openWidth / 2 + jamb / 2
 	local function box(kind: string, along: number, length: number, low: number, high: number)
@@ -771,7 +789,8 @@ local function doorway(
 	-- A doorway is always the plain wall surface: a damaged variant is a stain on
 	-- a run, not on a frame.
 	local record = baseSurface(style, "wall", i, j)
-	local boxes = doorwayBoxes(style, centre, bottom, top, openWidth, openHeight, cell, alongX)
+	local thickness = faceThickness(style, layout, axis, i, j)
+	local boxes = doorwayBoxes(centre, bottom, top, openWidth, openHeight, cell, alongX, thickness)
 
 	local order: any = nil
 	local moduleFor = style.moduleFor
@@ -781,7 +800,7 @@ local function doorway(
 			found ~= nil
 			and found.dims[1] == cell
 			and found.dims[2] == top - bottom
-			and found.dims[3] == style.wallThickness
+			and found.dims[3] == thickness
 			and openWidth == openings.width
 			and openHeight == openings.height
 		then
@@ -806,9 +825,7 @@ local function doorway(
 		parts,
 		"doorway",
 		ownerOf(layout),
-		if alongX
-			then { cell, top - bottom, style.wallThickness }
-			else { style.wallThickness, top - bottom, cell },
+		if alongX then { cell, top - bottom, thickness } else { thickness, top - bottom, cell },
 		{ centre[1], bottom + (top - bottom) / 2, centre[3] },
 		record,
 		{
@@ -846,14 +863,13 @@ local function isArch(layout: any, axis: string, index: number): boolean
 end
 
 local function archBoxes(
-	style: any,
 	centre: { number },
 	bottom: number,
 	top: number,
 	cell: number,
-	alongX: boolean
+	alongX: boolean,
+	thickness: number
 ): { { kind: string, size: { number }, position: { number } } }
-	local thickness = style.wallThickness
 	local function box(
 		kind: string,
 		along: number,
@@ -903,7 +919,8 @@ local function arch(
 		then { originX + (i - 0.5) * cell, bottom, originZ + j * cell }
 		else { originX + i * cell, bottom, originZ + (j - 0.5) * cell }
 	local record = baseSurface(style, "wall", i, j)
-	local boxes = archBoxes(style, centre, bottom, top, cell, alongX)
+	local boxes =
+		archBoxes(centre, bottom, top, cell, alongX, (faceThickness(style, layout, axis, i, j)))
 
 	local found: any = nil
 	local moduleFor = style.moduleFor
@@ -938,7 +955,7 @@ local function arch(
 end
 
 local function walls(parts: { Part }, layout: any, originX: number, originZ: number, style: any): ()
-	local n, cell, thickness = layout.n, layout.cell, style.wallThickness
+	local n, cell = layout.n, layout.cell
 
 	-- A face with a template cell on either side is the model's own shell: the
 	-- template authors perimeter walls inside its footprint (task 0038).
@@ -967,6 +984,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 			local bottom, top = wallSpanE(layout, i, j)
 			local start = j
 			local zone = zoneKey(style, i, j)
+			local thickness, segment = faceThickness(style, layout, "E", i, j)
 			while j + 1 <= n do
 				local nextIndex = idx(layout, i, j + 1)
 				if
@@ -980,6 +998,9 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				end
 				local nextBottom, nextTop = wallSpanE(layout, i, j + 1)
 				if nextBottom ~= bottom or nextTop ~= top or zoneKey(style, i, j + 1) ~= zone then
+					break
+				end
+				if select(2, faceThickness(style, layout, "E", i, j + 1)) ~= segment then
 					break
 				end
 				j += 1
@@ -999,7 +1020,18 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				{ thickness, top - bottom, length },
 				position,
 				record,
-				moduleOrder(style, i, start, record, length, bottom, top, position, false)
+				moduleOrder(
+					style,
+					i,
+					start,
+					record,
+					length,
+					bottom,
+					top,
+					position,
+					false,
+					thickness
+				)
 			)
 			j += 1
 		end
@@ -1030,6 +1062,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 			local bottom, top = wallSpanS(layout, i, j)
 			local start = i
 			local zone = zoneKey(style, i, j)
+			local thickness, segment = faceThickness(style, layout, "S", i, j)
 			while i + 1 <= n do
 				local nextIndex = idx(layout, i + 1, j)
 				if
@@ -1043,6 +1076,9 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				end
 				local nextBottom, nextTop = wallSpanS(layout, i + 1, j)
 				if nextBottom ~= bottom or nextTop ~= top or zoneKey(style, i + 1, j) ~= zone then
+					break
+				end
+				if select(2, faceThickness(style, layout, "S", i + 1, j)) ~= segment then
 					break
 				end
 				i += 1
@@ -1062,7 +1098,7 @@ local function walls(parts: { Part }, layout: any, originX: number, originZ: num
 				{ length, top - bottom, thickness },
 				position,
 				record,
-				moduleOrder(style, start, j, record, length, bottom, top, position, true)
+				moduleOrder(style, start, j, record, length, bottom, top, position, true, thickness)
 			)
 			i += 1
 		end
@@ -1077,7 +1113,7 @@ local function soffits(
 	originZ: number,
 	style: any
 ): ()
-	local n, cell, thickness = layout.n, layout.cell, style.wallThickness
+	local n, cell = layout.n, layout.cell
 
 	local function ceilE(i: number, j: number): (number, number)
 		local own = ceilingAt(layout, i, j)
@@ -1123,6 +1159,7 @@ local function soffits(
 			local low, high = math.min(own, other), math.max(own, other)
 			local start = j
 			local zone = zoneKey(style, i, j)
+			local thickness, segment = faceThickness(style, layout, "E", i, j)
 			while j + 1 <= n do
 				local nextOwn, nextOther = ceilE(i, j + 1)
 				local nextIndex = idx(layout, i, j + 1)
@@ -1136,6 +1173,7 @@ local function soffits(
 					or math.min(nextOwn, nextOther) ~= low
 					or math.max(nextOwn, nextOther) ~= high
 					or zoneKey(style, i, j + 1) ~= zone
+					or select(2, faceThickness(style, layout, "E", i, j + 1)) ~= segment
 				then
 					break
 				end
@@ -1172,6 +1210,7 @@ local function soffits(
 			local low, high = math.min(own, other), math.max(own, other)
 			local start = i
 			local zone = zoneKey(style, i, j)
+			local thickness, segment = faceThickness(style, layout, "S", i, j)
 			while i + 1 <= n do
 				local nextOwn, nextOther = ceilS(i + 1, j)
 				local nextIndex = idx(layout, i + 1, j)
@@ -1185,6 +1224,7 @@ local function soffits(
 					or math.min(nextOwn, nextOther) ~= low
 					or math.max(nextOwn, nextOther) ~= high
 					or zoneKey(style, i + 1, j) ~= zone
+					or select(2, faceThickness(style, layout, "S", i + 1, j)) ~= segment
 				then
 					break
 				end
@@ -1249,7 +1289,7 @@ local function hangWalls(
 	originZ: number,
 	style: any
 ): ()
-	local n, cell, thickness = layout.n, layout.cell, style.wallThickness
+	local n, cell = layout.n, layout.cell
 	local depth = layout.hangDepth or 4
 
 	for i = 1, n do
@@ -1268,6 +1308,7 @@ local function hangWalls(
 			local hangBottom = top - depth
 			local start = j
 			local zone = zoneKey(style, i, j)
+			local thickness, segment = faceThickness(style, layout, "E", i, j)
 			while j + 1 <= n do
 				local nextIndex = idx(layout, i, j + 1)
 				if
@@ -1282,6 +1323,7 @@ local function hangWalls(
 					nextTop - depth ~= hangBottom
 					or nextTop ~= top
 					or zoneKey(style, i, j + 1) ~= zone
+					or select(2, faceThickness(style, layout, "E", i, j + 1)) ~= segment
 				then
 					break
 				end
@@ -1314,6 +1356,7 @@ local function hangWalls(
 			local hangBottom = top - depth
 			local start = i
 			local zone = zoneKey(style, i, j)
+			local thickness, segment = faceThickness(style, layout, "S", i, j)
 			while i + 1 <= n do
 				local nextIndex = idx(layout, i + 1, j)
 				if
@@ -1328,6 +1371,7 @@ local function hangWalls(
 					nextTop - depth ~= hangBottom
 					or nextTop ~= top
 					or zoneKey(style, i + 1, j) ~= zone
+					or select(2, faceThickness(style, layout, "S", i + 1, j)) ~= segment
 				then
 					break
 				end
