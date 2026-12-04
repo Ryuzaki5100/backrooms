@@ -67,10 +67,11 @@ export type Layout = {
 	-- never on the chunk border, so no seam has to agree on one.
 	doorE: { boolean },
 	doorS: { boolean },
-	-- An arch in a sealed face (task 0094): see-through (a half wall plus posts)
-	-- but NOT walkable. The face stays `sealed` and is never a door, so the walk
-	-- graph, closure and metrics need no change: it is a wall to all of them and
-	-- only the renderer reads these. Owned faces only, never on the chunk border.
+	-- An arch in a sealed face (task 0094, always walkable since task 0102): a
+	-- smooth curved opening a character can walk through. The face stays `sealed`
+	-- (renderers still see a face to fill) and is never a door, but every walk,
+	-- metric and clearing check treats it as open, like a doorway. Owned faces
+	-- only, never on the chunk border.
 	archE: { boolean },
 	archS: { boolean },
 	-- Heights and floor levels across the east and south borders, for wall spans.
@@ -169,14 +170,17 @@ function Layout.isSealed(layout: Layout, axis: string, i: number, j: number): bo
 end
 
 -- Whether a face is a wall nothing can walk through: sealed and without a
--- doorway. Hand-built layouts may carry no door tables.
+-- doorway or an arch (task 0102). Hand-built layouts may carry no door or arch
+-- tables.
 function Layout.isWall(layout: Layout, axis: string, i: number, j: number): boolean
 	local index = Layout.index(layout.n, i, j)
-	local sealed, door = layout.sealedS, layout.doorS
+	local sealed, door, arch = layout.sealedS, layout.doorS, layout.archS
 	if axis == "E" then
-		sealed, door = layout.sealedE, layout.doorE
+		sealed, door, arch = layout.sealedE, layout.doorE, layout.archE
 	end
-	return sealed[index] == true and not (door ~= nil and door[index] == true)
+	return sealed[index] == true
+		and not (door ~= nil and door[index] == true)
+		and not (arch ~= nil and arch[index] == true)
 end
 
 function Layout.seal(layout: Layout, axis: string, i: number, j: number, value: boolean): ()

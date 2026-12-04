@@ -153,14 +153,17 @@ local function eachFace(layout: any, fn: (number, number, string) -> ()): ()
 	end
 end
 
--- A wall nothing can walk through: sealed and not a doorway (task 0092). The
--- shadow layout of `openableGraph` and hand-built layouts carry no door tables.
+-- A wall nothing can walk through: sealed and neither a doorway (task 0092) nor
+-- an arch (task 0102, arches are always walkable). The shadow layout of
+-- `openableGraph` and hand-built layouts carry no door or arch tables.
 local function isSealed(layout: any, a: number, axis: string): boolean
-	local sealed, door = layout.sealedS, layout.doorS
+	local sealed, door, arch = layout.sealedS, layout.doorS, layout.archS
 	if axis == "E" then
-		sealed, door = layout.sealedE, layout.doorE
+		sealed, door, arch = layout.sealedE, layout.doorE, layout.archE
 	end
-	return sealed[a] == true and not (door ~= nil and door[a] == true)
+	return sealed[a] == true
+		and not (door ~= nil and door[a] == true)
+		and not (arch ~= nil and arch[a] == true)
 end
 
 function WalkGraph.build(layout: any, opts: any?): Graph

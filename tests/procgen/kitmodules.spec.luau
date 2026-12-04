@@ -412,13 +412,22 @@ H.test("a debug build keeps every tile and gives the bound one its module", func
 	H.eq(#parts, #plain, "modules replace tiles one for one")
 end)
 
-H.test("level-0 binds the arch role to l0_arch_row_a", function()
+H.test("level-0 binds the arch role to the low, standard and huge arches", function()
 	local style: any = (Level0 :: any).style
-	H.eq(style.modules.arch, "l0_arch_row_a", "binding")
-	local module = (Catalog :: any).modules[style.modules.arch]
-	H.ok(module ~= nil, "in the Catalog")
-	H.eq(module.slot, "arch", "arch module")
-	H.eq(module.dims[1], 16, "one cell long")
+	H.eq(
+		table.concat(style.modules.arch, ","),
+		"l0_arch_row_a,l0_arch_row_b,l0_arch_row_c",
+		"binding"
+	)
+	local heights = {}
+	for _, id in ipairs(style.modules.arch) do
+		local module = (Catalog :: any).modules[id]
+		H.ok(module ~= nil, id .. " in the Catalog")
+		H.eq(module.slot, "arch", "arch module")
+		H.eq(module.dims[1], 16, "one cell long")
+		table.insert(heights, module.dims[2])
+	end
+	H.eq(table.concat(heights, ","), "12,16,36", "one module per ceiling height")
 end)
 
 H.test("an arch binding with no loaded module falls back to primitives", function()

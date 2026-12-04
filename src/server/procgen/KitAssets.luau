@@ -319,6 +319,25 @@ local function pick(value: any, height: number?): Module?
 	return nil
 end
 
+-- The tallest loaded arch that fits `height` (task 0102): low, standard and huge
+-- arches are told apart by the wall they stand in. Without a height, the first.
+local function pickArch(value: any, height: number?): Module?
+	local best: Module? = nil
+	for _, moduleId in ipairs(idsOf(value)) do
+		local module = loaded[moduleId]
+		if module ~= nil then
+			if height == nil then
+				return module
+			end
+			local fits = module.dims[2] <= height + 1e-6
+			if fits and (best == nil or module.dims[2] > best.dims[2]) then
+				best = module
+			end
+		end
+	end
+	return best
+end
+
 -- The provider `ChunkRenderer` takes as `options.moduleFor`: the loaded module
 -- for `role` in `zoneId`, or nil. `column` and `detail.<id>` read their own
 -- binding key (`height` selects the column variant); any other role resolves to
@@ -332,13 +351,11 @@ function KitAssets.moduleFor(level: any): (string, string?, number?) -> Module?
 			return nil
 		end
 		-- `doorway` (task 0093) reads its own key like `column`: the module whose
-		-- height is the wall's (a, b, c = 12, 14, 16). `arch` (task 0095) likewise.
-		if
-			role == "column"
-			or role == "doorway"
-			or role == "arch"
-			or string.sub(role, 1, 7) == "detail."
-		then
+		-- height is the wall's (a, b, c = 12, 14, 16). `arch` (tasks 0095, 0102) takes the tallest that fits.
+		if role == "arch" then
+			return pickArch(bound[role], height)
+		end
+		if role == "column" or role == "doorway" or string.sub(role, 1, 7) == "detail." then
 			return pick(bound[role], height)
 		end
 		if type(section) ~= "table" then

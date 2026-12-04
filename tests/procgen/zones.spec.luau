@@ -545,17 +545,17 @@ end
 H.test("Level 0 through the zone-aware renderer keeps its geometry and material pins", function()
 	local config = baseConfig()
 	local fp42, count42 = fingerprint(config, 42, false)
-	-- Task 0094: the Arches zone is on, so seed 42 gains an arch chunk (877 -> 958
-	-- parts). Seed 1337 draws none in this 3x3 world and keeps every pin.
-	H.eq(fp42, "891f2626eaad1674", "seed 42 geometry")
-	H.eq(count42, 958, "seed 42 parts")
+	-- Task 0094: the Arches zone is on, so seed 42 gains an arch chunk (877 -> 958, then 945 once
+	-- arches are walkable and the huge ones raise the ceiling, task 0102). Seed 1337 draws none in this 3x3 world and keeps every pin.
+	H.eq(fp42, "da42d18378f6190d", "seed 42 geometry")
+	H.eq(count42, 945, "seed 42 parts")
 	local fp1337, count1337 = fingerprint(config, 1337, false)
 	H.eq(fp1337, "e2ab74785d7724c2", "seed 1337 geometry")
 	H.eq(count1337, 795, "seed 1337 parts")
 	-- Task 0100: one uniform wallpaper and a lighter carpet change the wall and carpet
 	-- colours, and wall.pale now maps to l0.wall, so both material fingerprints move.
 	-- The geometry pins above are untouched.
-	H.eq((fingerprint(config, 42, true)), "dce3107be61442a1", "seed 42 materials")
+	H.eq((fingerprint(config, 42, true)), "bbd6260ccb5ff826", "seed 42 materials")
 	H.eq((fingerprint(config, 1337, true)), "f5719f61c26f71e3", "seed 1337 materials")
 
 	local flat = baseConfig()
@@ -564,8 +564,8 @@ H.test("Level 0 through the zone-aware renderer keeps its geometry and material 
 	flat.strategy.params.terrain.sunkenShare = 0
 	flat.strategy.params.terrain.rampChance = 0
 	local flat42, flatCount42 = fingerprint(flat, 42, false)
-	H.eq(flat42, "712d9ad29dd47bf8", "flat seed 42 geometry")
-	H.eq(flatCount42, 886, "flat seed 42 parts")
+	H.eq(flat42, "ce00346714d756c1", "flat seed 42 geometry")
+	H.eq(flatCount42, 876, "flat seed 42 parts")
 	local flat1337, flatCount1337 = fingerprint(flat, 1337, false)
 	H.eq(flat1337, "445c9222ef834690", "flat seed 1337 geometry")
 	H.eq(flatCount1337, 748, "flat seed 1337 parts")
