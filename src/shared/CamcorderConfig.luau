@@ -2,8 +2,8 @@
 
 -- Camcorder presentation (ADR 0042): every intensity in one place. `intensity`
 -- is the master 0..1 (0 = fully off); the other values are the look at 1.
--- Asset ids are "" until assets/ui/camcorder/*.png are uploaded; the client then
--- falls back to gradient/frame stand-ins (no grain/scanline texture).
+-- Asset ids are the uploaded assets/ui/camcorder/*.png (Image ids, not Decal ids); an
+-- empty id falls back to gradient/frame stand-ins (no grain/scanline texture).
 return {
 	intensity = 1,
 	reducedMotionBurstScale = 0.25,
@@ -33,5 +33,10 @@ return {
 	recOverlay = false,
 	chromaticFringe = false,
 
-	assets = { vignette = "", grain = "", scanlines = "", static = "" },
+	assets = {
+		vignette = "rbxassetid://133120868125230",
+		grain = "rbxassetid://74157289949022",
+		scanlines = "rbxassetid://136478685350143",
+		static = "rbxassetid://111009492462231",
+	},
 }
