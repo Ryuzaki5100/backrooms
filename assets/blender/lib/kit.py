@@ -54,24 +54,13 @@ def get_material(key):
     return mat
 
 
-# Studs per material tile, mirroring the MaterialVariants in MaterialService (place file).
-# materials.json may override per key with "studsPerTile"; l0.wall's variant l0_wallpaper
-# is 10 studs/tile in the place (the kit-row guess of 8 was superseded by task 0060).
-STUDS_PER_TILE = {
-    "l0.wall": 10.0,
-    "l0.wall_damaged": 8.0,
-    "l0.carpet": 6.0,
-    "l0.carpet_stained": 6.0,
-    "l0.ceiling": 8.56,
-    "l0.ceiling_damaged": 8.56,
-}
-
-
 def studs_per_tile(key):
+    """Studs per material tile: config/assets/materials.json `studsPerTile` (mirrors the place's
+    MaterialVariant StudsPerTile). Falls back to 8 when a key has none."""
     path = os.path.join(repo_root(), "config", "assets", "materials.json")
     with open(path) as fh:
         entry = json.load(fh)["materials"].get(key) or {}
-    return float(entry.get("studsPerTile", STUDS_PER_TILE.get(key, 8.0)))
+    return float(entry.get("studsPerTile", 8.0))
 
 
 def apply_world_uv(bm, material_keys):

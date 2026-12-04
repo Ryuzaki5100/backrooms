@@ -35,7 +35,7 @@ return {
 					["slot"] = "frame",
 				},
 				{
-					["material"] = "l0.ceiling",
+					["material"] = "l0.light_lens",
 					["slot"] = "lens",
 				},
 			},

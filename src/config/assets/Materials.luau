@@ -11,6 +11,7 @@ return {
 				0.482,
 				0.353,
 			},
+			["studsPerTile"] = 6,
 			["variant"] = "l0_carpet",
 		},
 		["l0.carpet_stained"] = {
@@ -20,6 +21,7 @@ return {
 				0.369,
 				0.259,
 			},
+			["studsPerTile"] = 6,
 			["variant"] = "l0_carpet_wet",
 		},
 		["l0.ceiling"] = {
@@ -29,6 +31,7 @@ return {
 				0.78,
 				0.706,
 			},
+			["studsPerTile"] = 8.56,
 			["variant"] = "l0_ceiling_tile",
 		},
 		["l0.ceiling_damaged"] = {
@@ -38,7 +41,12 @@ return {
 				0.702,
 				0.635,
 			},
+			["studsPerTile"] = 8.56,
 			["variant"] = "l0_ceiling_tile",
+		},
+		["l0.light_lens"] = {
+			["base"] = "Neon",
+			["color"] = "#F2F5E6",
 		},
 		["l0.wall"] = {
 			["base"] = "Concrete",
@@ -47,6 +55,7 @@ return {
 				0.792,
 				0.651,
 			},
+			["studsPerTile"] = 10,
 			["variant"] = "l0_wallpaper",
 		},
 		["l0.wall_damaged"] = {
@@ -56,6 +65,7 @@ return {
 				0.713,
 				0.586,
 			},
+			["studsPerTile"] = 8,
 			["variant"] = "l0_wallpaper_damaged",
 		},
 	},

@@ -41,6 +41,7 @@
           ]
         },
         "variant": { "type": "string", "minLength": 1 },
+        "studsPerTile": { "type": "number", "minimum": 0.01, "maximum": 1000 },
         "reflectance": { "type": "number", "minimum": 0, "maximum": 1 },
         "transparency": { "type": "number", "minimum": 0, "maximum": 1 },
         "textures": {
