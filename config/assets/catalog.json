@@ -14,7 +14,7 @@
       "slot": "wall",
       "status": "modelled",
       "source": "assets/blender/l0/l0_wall_straight_a.py",
-      "blend": "assets/src/l0/l0_wall_straight_a.blend",
+      "blend": "assets/blender/l0/l0_wall_straight_a.blend",
       "dims": [16, 12, 1],
       "pivot": "floor_centre",
       "sockets": [

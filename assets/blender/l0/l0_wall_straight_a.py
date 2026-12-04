@@ -40,7 +40,7 @@ def build(export=True, save=True):
     if export:
         kit.export_fbx(MODULE_ID, [wall] + sockets)
     if save:
-        kit.save_blend(os.path.join(kit.repo_root(), "assets", "src", "l0", MODULE_ID + ".blend"))
+        kit.save_blend(os.path.join(kit.repo_root(), "assets", "blender", "l0", MODULE_ID + ".blend"))
     return result
 
 

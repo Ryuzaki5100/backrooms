@@ -65,7 +65,7 @@ Layout:
   `SOCKET_<name>` empties, material slots named by catalog material key, tri count, FBX export).
 - `assets/blender/<kit>/<module_id>.py`: one generator script per module (e.g.
   `assets/blender/l0/l0_wall_straight_a.py`). It rebuilds from an empty scene, so reruns are identical.
-- `assets/src/<kit>/<module_id>.blend`: saved scene (Git LFS).
+- `assets/blender/<kit>/<module_id>.blend`: saved scene (Git LFS).
 - `assets/exports/<module_id>.fbx`: export (gitignored build output).
 
 Units: 1 Blender unit = 1 stud; Blender Z-up, FBX exported Y-up / -Z forward. Dims, pivot
