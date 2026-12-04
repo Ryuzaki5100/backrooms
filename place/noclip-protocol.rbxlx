@@ -46089,7 +46089,7 @@ OjI=]]></BinaryString>
 				<token name="AlphaMode">3</token>
 				<token name="BaseMaterial">816</token>
 				<Content name="ColorMapContent">
-					<uri>rbxassetid://93263291769730</uri>
+					<uri>rbxassetid://104121941169053</uri>
 				</Content>
 				<PhysicalProperties name="CustomPhysicalProperties">
 					<CustomPhysics>false</CustomPhysics>
@@ -46105,17 +46105,17 @@ OjI=]]></BinaryString>
 				</Color3>
 				<token name="MaterialPattern">0</token>
 				<Content name="MetalnessMapContent">
-					<null></null>
+					<uri>rbxassetid://76095111519709</uri>
 				</Content>
 				<Content name="NormalMapContent">
-					<uri>rbxassetid://126974444659921</uri>
+					<uri>rbxassetid://111406610196940</uri>
 				</Content>
 				<Content name="RoughnessMapContent">
-					<uri>rbxassetid://131467373311032</uri>
+					<uri>rbxassetid://78248192846775</uri>
 				</Content>
-				<float name="StudsPerTile">8</float>
+				<float name="StudsPerTile">10</float>
 				<Content name="TexturePackContent">
-					<uri>rbxassetid://114346637810698</uri>
+					<null></null>
 				</Content>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -46177,7 +46177,7 @@ OjI=]]></BinaryString>
 				<token name="AlphaMode">3</token>
 				<token name="BaseMaterial">816</token>
 				<Content name="ColorMapContent">
-					<uri>rbxassetid://124781217666983</uri>
+					<uri>rbxassetid://104121941169053</uri>
 				</Content>
 				<PhysicalProperties name="CustomPhysicalProperties">
 					<CustomPhysics>false</CustomPhysics>
@@ -46193,17 +46193,17 @@ OjI=]]></BinaryString>
 				</Color3>
 				<token name="MaterialPattern">0</token>
 				<Content name="MetalnessMapContent">
-					<uri>rbxassetid://131037695325053</uri>
+					<uri>rbxassetid://76095111519709</uri>
 				</Content>
 				<Content name="NormalMapContent">
-					<uri>rbxassetid://71362058285288</uri>
+					<uri>rbxassetid://111406610196940</uri>
 				</Content>
 				<Content name="RoughnessMapContent">
-					<uri>rbxassetid://118476272924223</uri>
+					<uri>rbxassetid://78248192846775</uri>
 				</Content>
 				<float name="StudsPerTile">10</float>
 				<Content name="TexturePackContent">
-					<uri>rbxassetid://111927892096707</uri>
+					<null></null>
 				</Content>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>

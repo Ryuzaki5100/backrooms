@@ -295,7 +295,7 @@ return {
 			["floor.carpet_deep_wet"] = "l0.carpet_deep_wet",
 			["floor.carpet_stained"] = "l0.carpet_stained",
 			["wall.damaged"] = "l0.wall_damaged",
-			["wall.pale"] = "l0.wall_pale",
+			["wall.pale"] = "l0.wall",
 			["wall.straight"] = "l0.wall",
 		},
 		["modules"] = {
@@ -343,12 +343,12 @@ return {
 			{
 				["replaces"] = "floor.carpet",
 				["slot"] = "floor.carpet_stained",
-				["weight"] = 0.25,
+				["weight"] = 0,
 			},
 			{
 				["replaces"] = "wall.straight",
 				["slot"] = "wall.damaged",
-				["weight"] = 0.1,
+				["weight"] = 0,
 			},
 			{
 				["replaces"] = "ceiling.plain",
