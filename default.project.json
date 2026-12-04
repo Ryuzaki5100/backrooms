@@ -27,6 +27,9 @@
       },
       "Config": {
         "$path": "src/config"
+      },
+      "CamcorderConfig": {
+        "$path": "src/shared/CamcorderConfig.luau"
       }
     },
     "StarterPlayer": {
@@ -38,6 +41,12 @@
         },
         "ClientLevel": {
           "$path": "src/client/level/ClientLevel.client.luau"
+        },
+        "Camcorder": {
+          "$path": "src/client/camcorder/Camcorder.client.luau"
+        },
+        "CamcorderFX": {
+          "$path": "src/client/camcorder/CamcorderFX.luau"
         }
       }
     },
