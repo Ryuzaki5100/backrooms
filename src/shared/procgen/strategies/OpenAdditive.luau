@@ -9,6 +9,7 @@
 -- reading each other's content. That is what makes generation chunk-order
 -- independent and the border invisible.
 
+local Hash = if script ~= nil then require(script.Parent.Parent.Hash) else require("../Hash")
 local Rng = if script ~= nil then require(script.Parent.Parent.Rng) else require("../Rng")
 local Layout = if script ~= nil
 	then require(script.Parent.Parent.grid.ChunkLayout)
@@ -810,6 +811,53 @@ local function settlePockets(make: any, layout: any, policy: string, stepMax: nu
 	return solidified
 end
 
+-- Light grid (task 0101). A troffer on every `pitch`-th global cell along X and Z,
+-- so the rows line up with the ceiling tiles and across chunk borders. Each
+-- light's state is a pure function of (seed, global cell): on, off (dead, the
+-- `<id>_off` detail) or missing. Low-frequency value noise marks dim zones where
+-- extra lights drop out. Returns "on", "off" or nil (no fixture).
+local function smooth(t: number): number
+	return t * t * (3 - 2 * t)
+end
+
+local function unit(seed: number, salt: string, a: number, b: number): number
+	return Hash.coord(seed, salt, a, b) / 4294967296
+end
+
+function OpenAdditive.dimNoise(seed: number, grid: any, gx: number, gz: number): number
+	local scale = (grid.dimZone and grid.dimZone.scale) or 12
+	local fx, fz = gx / scale, gz / scale
+	local x0, z0 = math.floor(fx), math.floor(fz)
+	local tx, tz = smooth(fx - x0), smooth(fz - z0)
+	local a = unit(seed, "lightdim", x0, z0)
+	local b = unit(seed, "lightdim", x0 + 1, z0)
+	local c = unit(seed, "lightdim", x0, z0 + 1)
+	local d = unit(seed, "lightdim", x0 + 1, z0 + 1)
+	return (a + (b - a) * tx) * (1 - tz) + (c + (d - c) * tx) * tz
+end
+
+function OpenAdditive.lightState(seed: number, grid: any, gx: number, gz: number): string?
+	local pitch = grid.pitch or 2
+	if gx % pitch ~= 0 or gz % pitch ~= 0 then
+		return nil
+	end
+	local dim = grid.dimZone
+	if dim ~= nil and OpenAdditive.dimNoise(seed, grid, gx, gz) > (dim.threshold or 0.7) then
+		if unit(seed, "lightdrop", gx, gz) < (dim.dropout or 0.75) then
+			return nil
+		end
+	end
+	local roll = unit(seed, "lightstate", gx, gz)
+	local missing = grid.missingWeight or 0
+	local off = grid.offWeight or 0
+	if roll < missing then
+		return nil
+	elseif roll < missing + off then
+		return "off"
+	end
+	return "on"
+end
+
 -- Details (ADR 0025): deterministic per cell id + coordinates, never per
 -- player. Placement is scored on the layout (open hall / near wall / dead end),
 -- then min spacing and a per-chunk cap are applied in a fixed order.
@@ -872,6 +920,32 @@ local function placeDetails(make: any, layout: any): ()
 	end
 
 	for _, detail in ipairs(details) do
+		if detail.lightGrid ~= nil then
+			for j = 1, n do
+				for i = 1, n do
+					local index = Layout.index(n, i, j)
+					if not layout.solid[index] and not layout.templateCell[index] then
+						local state = OpenAdditive.lightState(
+							make.seed,
+							detail.lightGrid,
+							layout.cx * n + i - 1,
+							layout.cz * n + j - 1
+						)
+						if state ~= nil then
+							table.insert(layout.details, {
+								id = if state == "off" then detail.id .. "_off" else detail.id,
+								cellX = i,
+								cellZ = j,
+								x = (i - 0.5) * cell,
+								z = (j - 0.5) * cell,
+								y = layout.height[index] - 0.3,
+							})
+						end
+					end
+				end
+			end
+			continue
+		end
 		local chance = detail.chance or 0.05
 		local minSpacing = detail.minSpacing or 0
 		local cap = (detail.densityCap and detail.densityCap.perChunk) or math.huge

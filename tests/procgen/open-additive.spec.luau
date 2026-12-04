@@ -125,6 +125,10 @@ H.test("details are capped and deterministic", function()
 		counts[detail.id] = (counts[detail.id] or 0) + 1
 	end
 	for id, count in pairs(counts) do
+		-- The light grid is deterministic, not chance-capped (task 0101).
+		if id == "ceiling_light" or id == "ceiling_light_off" then
+			continue
+		end
 		H.ok(count <= cap, id .. " exceeds cap: " .. count)
 	end
 end)
