@@ -242,7 +242,7 @@ return {
 					["share"] = 0.02,
 				},
 				["pillarGrid"] = {
-					["columnStuds"] = 2,
+					["columnStuds"] = 5,
 					["share"] = 0.06,
 					["spacing"] = 2,
 				},

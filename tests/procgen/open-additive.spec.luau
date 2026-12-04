@@ -490,11 +490,11 @@ H.test("pinned Level 0 fingerprint (templates clear their footprint)", function(
 	local config = pinConfig()
 
 	local fp42, count42 = partFingerprint(config, 42)
-	H.eq(fp42, "d10a18340f67f4ae", "seed 42 fingerprint")
+	H.eq(fp42, "77af85bcb84b3e3e", "seed 42 fingerprint")
 	H.eq(count42, 603, "seed 42 part count")
 
 	local fp1337, count1337 = partFingerprint(config, 1337)
-	H.eq(fp1337, "d9f25dc6bdb27cc0", "seed 1337 fingerprint")
+	H.eq(fp1337, "ad04ee3c4afcf256", "seed 1337 fingerprint")
 	H.eq(count1337, 569, "seed 1337 part count")
 end)
 
@@ -509,11 +509,11 @@ H.test("flat Level 0 (terrain off) keeps the pre-terrain pins", function()
 	config.strategy.params.terrain.rampChance = 0
 
 	local fp42, count42 = partFingerprint(config, 42)
-	H.eq(fp42, "2a1d1eac7fbc544a", "seed 42 fingerprint")
+	H.eq(fp42, "b0ec81649c65372a", "seed 42 fingerprint")
 	H.eq(count42, 524, "seed 42 part count (506 + a cap and a base per template)")
 
 	local fp1337, count1337 = partFingerprint(config, 1337)
-	H.eq(fp1337, "91dd197390bbc4e5", "seed 1337 fingerprint")
+	H.eq(fp1337, "9142943d8f50378f", "seed 1337 fingerprint")
 	H.eq(count1337, 500, "seed 1337 part count")
 end)
 
