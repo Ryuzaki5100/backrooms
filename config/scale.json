@@ -8,10 +8,15 @@
     "zoneScaleBlocks": 3,
     "wallThickness": 1,
     "ceilingHeights": [10, 12, 14],
-    "pillarSize": 2,
+    "pillarColumn": 5,
     "hallBlocks": 2
   },
+  "cells": {
+    "pillarCluster": 2
+  },
   "sources": {
+    "pillarColumn": "config/levels/level-0.json features.pillarGrid.columnStuds (user decision 2026-12-04); kit pillar.square 5x12x5",
+    "pillarCluster": "config/levels/level-0.json strategy.params.pillarSize (cells; OpenAdditive.luau pillar cluster)",
     "cell": "src/shared/procgen/strategies/OpenAdditive.luau DEFAULTS; config/levels/level-0.json strategy.params",
     "wallThickness": "src/shared/procgen/grid/ChunkRenderer.luau DEFAULTS",
     "zoneScaleBlocks": "config/levels/level-0.json zones.scaleBlocks",

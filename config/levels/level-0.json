@@ -344,7 +344,7 @@
         "pillarGrid": {
           "share": 0.06,
           "spacing": 2,
-          "columnStuds": 2
+          "columnStuds": 5
         },
         "hangingWall": {
           "share": 0.02,
