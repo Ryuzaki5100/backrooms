@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "note": "Values the runtime uses today (not read by it yet). Each change is settled by a look-test room Studio pass, not by editing this file alone.",
+  "studs": {
+    "cell": 16,
+    "chunkCells": 18,
+    "block": 6,
+    "zoneScaleBlocks": 3,
+    "wallThickness": 1,
+    "ceilingHeights": [10, 12, 14],
+    "pillarSize": 2,
+    "hallBlocks": 2
+  },
+  "sources": {
+    "cell": "src/shared/procgen/strategies/OpenAdditive.luau DEFAULTS; config/levels/level-0.json strategy.params",
+    "wallThickness": "src/shared/procgen/grid/ChunkRenderer.luau DEFAULTS",
+    "zoneScaleBlocks": "config/levels/level-0.json zones.scaleBlocks",
+    "ceilingHeights": "OpenAdditive DEFAULTS.heights (level-0 uses ceiling.bands, 12 first)"
+  }
+}
