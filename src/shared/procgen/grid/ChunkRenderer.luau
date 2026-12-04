@@ -707,7 +707,6 @@ end
 -- along the wall; the box thickness is across it.
 local function doorwayBoxes(
 	style: any,
-	record: any,
 	centre: { number },
 	bottom: number,
 	top: number,
@@ -769,8 +768,7 @@ local function doorway(
 	-- A doorway is always the plain wall surface: a damaged variant is a stain on
 	-- a run, not on a frame.
 	local record = baseSurface(style, "wall", i, j)
-	local boxes =
-		doorwayBoxes(style, record, centre, bottom, top, openWidth, openHeight, cell, alongX)
+	local boxes = doorwayBoxes(style, centre, bottom, top, openWidth, openHeight, cell, alongX)
 
 	local order: any = nil
 	local moduleFor = style.moduleFor
