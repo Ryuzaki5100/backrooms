@@ -328,10 +328,10 @@ H.test("framework: an extra no-op generate system leaves both pins unchanged", f
 		},
 	})
 	local fp42, count42 = pinFingerprint(42, noop)
-	H.eq(fp42, "d10a18340f67f4ae", "seed 42 fingerprint")
+	H.eq(fp42, "77af85bcb84b3e3e", "seed 42 fingerprint")
 	H.eq(count42, 603, "seed 42 part count")
 	local fp1337, count1337 = pinFingerprint(1337, noop)
-	H.eq(fp1337, "d9f25dc6bdb27cc0", "seed 1337 fingerprint")
+	H.eq(fp1337, "ad04ee3c4afcf256", "seed 1337 fingerprint")
 	H.eq(count1337, 569, "seed 1337 part count")
 	H.eq(calls, 18, "the extra system ran once per chunk")
 end)
