@@ -1,0 +1,36 @@
+#!/bin/sh
+# Local backup of the full place after each commit (see scripts/backup-place.luau).
+# Never fails or blocks a commit. Set PRODEV_NO_BACKUP=1 to skip;
+# PRODEV_FORCE_BACKUP=1 forces it inside a linked worktree.
+
+[ "${PRODEV_NO_BACKUP:-}" = "1" ] && exit 0
+command -v rojo >/dev/null 2>&1 || exit 0
+command -v lune >/dev/null 2>&1 || exit 0
+
+top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+if [ "${PRODEV_FORCE_BACKUP:-}" != "1" ]; then
+	gd=$(git rev-parse --absolute-git-dir 2>/dev/null) || exit 0
+	cd_=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
+	[ "$gd" = "$cd_" ] || exit 0
+fi
+
+cd "$top" || exit 0
+[ -f scripts/backup-place.luau ] || exit 0
+sha=$(git rev-parse --short HEAD 2>/dev/null) || exit 0
+stamp=$(date +%Y%m%d-%H%M%S)
+dir=build/backups
+mkdir -p "$dir" || exit 0
+
+(
+	nohup sh -c '
+		dir=$1; stamp=$2; sha=$3
+		tmp="$dir/.scripts.rbxlx"
+		rojo build default.project.json -o "$tmp" &&
+			lune run scripts/backup-place.luau place/noclip-protocol.rbxlx "$tmp" "$dir/$stamp-$sha.rbxlx"
+		rm -f "$tmp"
+		# keep newest 30 backups
+		ls -1t "$dir"/*.rbxlx 2>/dev/null | tail -n +31 | while IFS= read -r f; do rm -f "$f"; done
+	' sh "$dir" "$stamp" "$sha" >>"$dir/hook.log" 2>&1 </dev/null &
+) >/dev/null 2>&1
+
+exit 0

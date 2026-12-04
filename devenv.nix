@@ -69,6 +69,7 @@ in {
   '';
 
   enterShell = ''
+    git config core.hooksPath .githooks 2>/dev/null || true
     echo "Noclip Protocol — ${if placeId == "" then "local place" else "place ${placeId}"}"
     echo "  rojo serve is started by 'devenv up'; studio-open opens the tracked place."
   '';
