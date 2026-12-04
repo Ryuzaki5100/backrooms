@@ -56,3 +56,30 @@ Verified on Blender 5.3.0: `execute_code` creating a 1x1x1 cube
 - Tools missing in the session: MCP servers register only at session start; restart.
 - Port clash: change the port in the addon panel and set `BLENDER_PORT` for the server.
 - Addon not listed: rerun `install-addon`, then disable/enable it or restart Blender.
+
+## Building a module
+
+Layout:
+
+- `assets/blender/lib/kit.py`: shared helpers (scale.json loader, clean scene, bmesh box,
+  `SOCKET_<name>` empties, material slots named by catalog material key, tri count, FBX export).
+- `assets/blender/<kit>/<module_id>.py`: one generator script per module (e.g.
+  `assets/blender/l0/l0_wall_straight_a.py`). It rebuilds from an empty scene, so reruns are identical.
+- `assets/src/<kit>/<module_id>.blend`: saved scene (Git LFS).
+- `assets/exports/<module_id>.fbx`: export (gitignored build output).
+
+Units: 1 Blender unit = 1 stud; Blender Z-up, FBX exported Y-up / -Z forward. Dims, pivot
+(floor centre) and sizes come from `config/scale.json`, never hardcoded.
+
+Run via MCP (GUI Blender, server started): `execute_blender_code` with
+`exec(open("<repo>/assets/blender/l0/l0_wall_straight_a.py").read(), {"__file__": "<repo>/assets/blender/l0/l0_wall_straight_a.py"})`,
+then `look` to check.
+
+Run headless (same result, prints `RESULT <id> {dims, tris}`):
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --python assets/blender/l0/l0_wall_straight_a.py
+```
+
+Then copy the printed dims/tris, sockets and material slots into `config/assets/catalog.json`
+and run `lune run tests/run.luau` (includes the catalog check).
