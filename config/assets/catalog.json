@@ -10,7 +10,9 @@
         "ceiling",
         "pillar",
         "light",
-        "arch"
+        "arch",
+        "fixture",
+        "hole"
       ]
     }
   ],
@@ -497,6 +499,170 @@
       "provenance": {
         "class": "creative",
         "ref": "level-0-kit.md section 3 arch.row: half wall 1 x 4 x 16, posts 1.5 x 9 x 1.5 [reference-supported: 2.jpg]; curved segmental arch is creative; re-authored as 9 convex MeshParts (_post_l, _post_r, _half, _arch_0.._arch_5), collision 'hull' = per-part convex hulls"
+      }
+    },
+    {
+      "id": "l0_fixture_outlet_a",
+      "kit": "l0",
+      "slot": "fixture",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_fixture_outlet_a.py",
+      "blend": "assets/blender/l0/l0_fixture_outlet_a.blend",
+      "dims": [
+        0.5,
+        0.8,
+        0.12
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "wall",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "facing": "-y",
+          "kind": "wall_mount"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "plate",
+          "material": "l0.wall"
+        },
+        {
+          "slot": "slots",
+          "material": "l0.carpet"
+        }
+      ],
+      "tris": 36,
+      "collision": "none",
+      "provenance": {
+        "class": "reference-supported",
+        "ref": "level-0-kit.md section 3 fixture.outlet: 0.5 x 0.8 x 0.1 plate #CFC3A0, two 0.12 x 0.2 slots [reference-supported: oglevel0.jpg]; slots add 0.02 depth; colour applied at placement (no materials.json key)"
+      }
+    },
+    {
+      "id": "l0_ceiling_vent_a",
+      "kit": "l0",
+      "slot": "ceiling",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_ceiling_vent_a.py",
+      "blend": "assets/blender/l0/l0_ceiling_vent_a.blend",
+      "dims": [
+        2.14,
+        0.3,
+        2.14
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "mount",
+          "position": [
+            0,
+            0,
+            0.2
+          ],
+          "facing": "+z",
+          "kind": "ceiling_mount"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "plate",
+          "material": "l0.ceiling"
+        },
+        {
+          "slot": "slats",
+          "material": "l0.ceiling_damaged"
+        }
+      ],
+      "tris": 84,
+      "collision": "none",
+      "provenance": {
+        "class": "reference-supported",
+        "ref": "level-0-kit.md section 3 ceiling.vent: 2.14 x 2.14 x 0.2 plate, 6 slats 0.15 x 1.9 x 0.1 [reference-supported: 3.jpg, 5.jpg]; slats hang 0.1 below the plate"
+      }
+    },
+    {
+      "id": "l0_light_troffer_b",
+      "kit": "l0",
+      "slot": "light",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_light_troffer_b.py",
+      "blend": "assets/blender/l0/l0_light_troffer_b.blend",
+      "dims": [
+        2.14,
+        0.4,
+        4.3
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "mount",
+          "position": [
+            0,
+            0,
+            0.4
+          ],
+          "facing": "+z",
+          "kind": "ceiling_mount"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "frame",
+          "material": "l0.ceiling"
+        },
+        {
+          "slot": "lens",
+          "material": "l0.ceiling_damaged"
+        }
+      ],
+      "tris": 72,
+      "collision": "none",
+      "provenance": {
+        "class": "inferred",
+        "ref": "level-0-kit.md section 3 light.troffer_off: troffer_a frame, lens SmoothPlastic #8D8C80, no light [inferred: missing lights]; no Light, no socket light"
+      }
+    },
+    {
+      "id": "l0_hole_pit_a",
+      "kit": "l0",
+      "slot": "hole",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_hole_pit_a.py",
+      "blend": "assets/blender/l0/l0_hole_pit_a.blend",
+      "dims": [
+        3.7,
+        6.2,
+        3.7
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "rim",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "facing": "+z",
+          "kind": "pit_rim"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "pit",
+          "material": "l0.carpet_stained"
+        }
+      ],
+      "tris": 60,
+      "collision": "box",
+      "provenance": {
+        "class": "reference-supported",
+        "ref": "level-0-kit.md section 3 hole.pit: 3.3 x 3.3 void, walls/floor #050505, depth 6 [reference-supported: 4.webp; depth 6 creative]; dims include 0.2 shell walls; colour applied at placement"
       }
     }
   ]
