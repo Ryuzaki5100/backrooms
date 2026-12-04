@@ -4,10 +4,30 @@
     "sha256": "c535c166923b25198229fd809e0dd114a2e1b71ba02cd50de87d043f3f226b6f",
     "uploaded": "2026-12-04T10:30:39Z"
   },
+  "l0_ceiling_vent_a": {
+    "assetId": "80353700254886",
+    "sha256": "561ea454a45c643bb160278cfec74685aaa059500719fa177e118a544e33380f",
+    "uploaded": "2026-12-04T14:22:18Z"
+  },
+  "l0_fixture_outlet_a": {
+    "assetId": "138540194537127",
+    "sha256": "58aca725f11cab30061c96be3fdaa1d6ca1018a989413e0c2abd486592873c81",
+    "uploaded": "2026-12-04T14:22:18Z"
+  },
+  "l0_hole_pit_a": {
+    "assetId": "116901540238172",
+    "sha256": "bde782bf70cedd918edd257702ea5468258c55fcbb62c0db035108c49e5567e7",
+    "uploaded": "2026-12-04T14:22:18Z"
+  },
   "l0_light_troffer_a": {
     "assetId": "116353619322049",
     "sha256": "08ea06792518b600e37eea96cffb592e745104e2620fe1029856f318d624af39",
     "uploaded": "2026-12-04T09:51:48Z"
+  },
+  "l0_light_troffer_b": {
+    "assetId": "118287397820049",
+    "sha256": "d1856e32c32cfc8ff956bb06bc91696f2b642d530f6b5260c890a3e9a127d0ff",
+    "uploaded": "2026-12-04T14:22:18Z"
   },
   "l0_pillar_square_a": {
     "assetId": "86001335160773",
