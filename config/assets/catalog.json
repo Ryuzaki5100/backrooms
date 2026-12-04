@@ -115,10 +115,126 @@
         }
       ],
       "tris": 36,
-      "collision": "box",
+      "collision": "hull",
       "provenance": {
         "class": "creative",
-        "ref": "level-0-kit.md section 3 wall.doorway: 10 x 9 opening [reference-supported: oglevel0.jpg doorless gaps; size creative]; matches level-0.json generate.openings"
+        "ref": "level-0-kit.md section 3 wall.doorway: 10 x 9 opening [reference-supported: oglevel0.jpg doorless gaps; size creative]; matches level-0.json generate.openings; 3 convex MeshParts (_jamb_l, _jamb_r, _header), collision 'hull' = per-part convex hulls (schema has no 'parts' value), opening 10 x 9 stays clear"
+      }
+    },
+    {
+      "id": "l0_wall_doorway_b",
+      "kit": "l0",
+      "slot": "wall",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_wall_doorway_a.py",
+      "blend": "assets/blender/l0/l0_wall_doorway_b.blend",
+      "dims": [
+        16,
+        14,
+        1
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "end_neg",
+          "position": [
+            -8,
+            0,
+            0
+          ],
+          "facing": "-x",
+          "kind": "wall_end"
+        },
+        {
+          "name": "end_pos",
+          "position": [
+            8,
+            0,
+            0
+          ],
+          "facing": "+x",
+          "kind": "wall_end"
+        },
+        {
+          "name": "opening",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "facing": "+y",
+          "kind": "doorway"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "surface",
+          "material": "l0.wall"
+        }
+      ],
+      "tris": 36,
+      "collision": "hull",
+      "provenance": {
+        "class": "creative",
+        "ref": "level-0-kit.md section 3 wall.doorway: 10 x 9 opening, 14-stud height variant [reference-supported: oglevel0.jpg doorless gaps; size creative]; matches level-0.json generate.openings; 3 convex MeshParts (_jamb_l, _jamb_r, _header), collision 'hull' = per-part convex hulls (schema has no 'parts' value), opening 10 x 9 stays clear"
+      }
+    },
+    {
+      "id": "l0_wall_doorway_c",
+      "kit": "l0",
+      "slot": "wall",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_wall_doorway_a.py",
+      "blend": "assets/blender/l0/l0_wall_doorway_c.blend",
+      "dims": [
+        16,
+        16,
+        1
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "end_neg",
+          "position": [
+            -8,
+            0,
+            0
+          ],
+          "facing": "-x",
+          "kind": "wall_end"
+        },
+        {
+          "name": "end_pos",
+          "position": [
+            8,
+            0,
+            0
+          ],
+          "facing": "+x",
+          "kind": "wall_end"
+        },
+        {
+          "name": "opening",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "facing": "+y",
+          "kind": "doorway"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "surface",
+          "material": "l0.wall"
+        }
+      ],
+      "tris": 36,
+      "collision": "hull",
+      "provenance": {
+        "class": "creative",
+        "ref": "level-0-kit.md section 3 wall.doorway: 10 x 9 opening, 16-stud height variant [reference-supported: oglevel0.jpg doorless gaps; size creative]; matches level-0.json generate.openings; 3 convex MeshParts (_jamb_l, _jamb_r, _header), collision 'hull' = per-part convex hulls (schema has no 'parts' value), opening 10 x 9 stays clear"
       }
     },
     {
@@ -376,11 +492,11 @@
           "material": "l0.wall"
         }
       ],
-      "tris": 168,
+      "tris": 108,
       "collision": "hull",
       "provenance": {
         "class": "creative",
-        "ref": "level-0-kit.md section 3 arch.row: half wall 1 x 4 x 16, posts 1.5 x 9 x 1.5 [reference-supported: 2.jpg]; curved segmental arch is creative"
+        "ref": "level-0-kit.md section 3 arch.row: half wall 1 x 4 x 16, posts 1.5 x 9 x 1.5 [reference-supported: 2.jpg]; curved segmental arch is creative; re-authored as 9 convex MeshParts (_post_l, _post_r, _half, _arch_0.._arch_5), collision 'hull' = per-part convex hulls"
       }
     }
   ]

@@ -5,7 +5,7 @@
 return {
 	["modules"] = {
 		["l0_arch_row_a"] = {
-			["assetId"] = "118241116570581",
+			["assetId"] = "80997156767000",
 			["dims"] = {
 				16,
 				9,
@@ -111,13 +111,47 @@ return {
 			["slot"] = "wall",
 		},
 		["l0_wall_doorway_a"] = {
-			["assetId"] = "127137962433245",
+			["assetId"] = "102915501689851",
 			["dims"] = {
 				16,
 				12,
 				1,
 			},
 			["id"] = "l0_wall_doorway_a",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.wall",
+					["slot"] = "surface",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "wall",
+		},
+		["l0_wall_doorway_b"] = {
+			["assetId"] = "78807658591137",
+			["dims"] = {
+				16,
+				14,
+				1,
+			},
+			["id"] = "l0_wall_doorway_b",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.wall",
+					["slot"] = "surface",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "wall",
+		},
+		["l0_wall_doorway_c"] = {
+			["assetId"] = "98076004152801",
+			["dims"] = {
+				16,
+				16,
+				1,
+			},
+			["id"] = "l0_wall_doorway_c",
 			["materialSlots"] = {
 				{
 					["material"] = "l0.wall",
