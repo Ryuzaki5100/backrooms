@@ -105,3 +105,51 @@ H.test("lighting: validation reports bad hex, ranges, types and fog order", func
 	)
 	H.eq(#lighting.validate({ clockTime = 1, fogStart = 10, fogEnd = 80 }), 0, "valid fog")
 end)
+
+local function fakeInstance(className: string, name: string): any
+	local inst: any = { ClassName = className, Name = name, destroyed = false }
+	function inst:Destroy()
+		self.destroyed = true
+	end
+	function inst:FindFirstChild(childName: string): any
+		for _, c in ipairs(self.kids or {}) do
+			if c.Name == childName and not c.destroyed then
+				return c
+			end
+		end
+		return nil
+	end
+	return inst
+end
+
+H.test("lighting: sweep removes stray effects, keeps Noclip*/Camcorder*/Sky", function()
+	local service = fakeInstance("Lighting", "Lighting")
+	local kids = {
+		fakeInstance("Atmosphere", "Atmosphere"),
+		fakeInstance("BloomEffect", "Bloom"),
+		fakeInstance("ColorCorrectionEffect", "ColorCorrection"),
+		fakeInstance("ColorGradingEffect", "ColorGrading"),
+		fakeInstance("Sky", "Sky"),
+		fakeInstance("Atmosphere", "NoclipAtmosphere"),
+		fakeInstance("BlurEffect", "CamcorderBlur"),
+	}
+	service.kids = kids
+	function service:GetChildren()
+		local live = {}
+		for _, c in ipairs(kids) do
+			if not c.destroyed then
+				table.insert(live, c)
+			end
+		end
+		return live
+	end
+	local removed = lighting.sweep(service)
+	H.eq(#removed, 4, "four strays removed")
+	local left = {}
+	for _, c in ipairs(service:GetChildren()) do
+		table.insert(left, c.Name)
+	end
+	H.eq(table.concat(left, ","), "Sky,NoclipAtmosphere,CamcorderBlur")
+	H.eq(#lighting.sweep(service), 0, "idempotent")
+	H.eq(#lighting.sweep(service, true), 1, "Sky removed only when replaced")
+end)
