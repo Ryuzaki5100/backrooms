@@ -81,5 +81,37 @@ Run headless (same result, prints `RESULT <id> {dims, tris}`):
 /Applications/Blender.app/Contents/MacOS/Blender -b --python assets/blender/l0/l0_wall_straight_a.py
 ```
 
+### Verified MCP parity (task 0074, Blender 5.3.0, addon 2.1)
+
+Both paths gave `dims [16, 12, 1]`, `tris 12`, one `l0.wall` slot, sockets
+`SOCKET_end_neg` at (-8,0,0) and `SOCKET_end_pos` at (8,0,0).
+
+1. Start GUI Blender with the addon enabled and its server started (no `-b`):
+
+   ```sh
+   /Applications/Blender.app/Contents/MacOS/Blender --factory-startup --python <start.py>
+   ```
+
+   `<start.py>` calls `addon_utils.enable("blender_mcp", default_set=True)`, then
+   after a short timer `bpy.ops.blendermcp.start_server()`. Wait for `localhost:9876`.
+2. Send `execute_code` over the socket (JSON `{"type": "execute_code", "params": {"code": ...}}`).
+   The code must not contain the factory-reset call: the addon refuses it when it
+   appears anywhere in the submitted text, including comments, and the refusal
+   message says it disconnects the add-on for good. Instead, the run:
+   - patches `kit.new_scene` to use `bpy.ops.wm.read_homefile(use_empty=True)` (same
+     clear-data loop as `kit.py`), and `kit.save_blend` / `kit.export_fbx` to write to a
+     scratch directory, so the committed `.blend` and `assets/exports/` are not touched;
+   - reads the script text, replaces `importlib.reload(kit)` with `pass` (a reload
+     would undo the patches), and `exec`s it with `__file__` set to the real script path.
+3. Headless parity: copy `assets/blender/lib/`, `assets/blender/l0/l0_wall_straight_a.py`,
+   `config/scale.json` and `config/assets/materials.json` into a scratch tree with the
+   same layout, then run `blender -b --factory-startup --python assets/blender/l0/l0_wall_straight_a.py`
+   there. Running it in the worktree would overwrite the tracked `.blend`.
+4. Quit Blender from the socket (`bpy.ops.wm.quit_blender()`) when done.
+
+Known gap: `assets/blender/lib/kit.py:new_scene` still calls
+`read_factory_settings`, so the script cannot run unpatched under MCP. The fix belongs
+in `kit.py` (use `read_homefile(use_empty=True)`), which is a follow-up task.
+
 Then copy the printed dims/tris, sockets and material slots into `config/assets/catalog.json`
 and run `lune run tests/run.luau` (includes the catalog check).
