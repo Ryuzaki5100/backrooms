@@ -118,11 +118,11 @@ local function fits(
 	-- would run through the set piece.
 	for jj = j, j + d - 1 do
 		for ii = i, i + w - 1 do
-			local index = Layout.index(n, ii, jj)
-			if ii < i + w - 1 and layout.sealedE[index] then
+			-- A doorway is an opening, not a partition (task 0092).
+			if ii < i + w - 1 and Layout.isWall(layout, "E", ii, jj) then
 				return false
 			end
-			if jj < j + d - 1 and layout.sealedS[index] then
+			if jj < j + d - 1 and Layout.isWall(layout, "S", ii, jj) then
 				return false
 			end
 		end

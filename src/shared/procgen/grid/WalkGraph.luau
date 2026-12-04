@@ -35,7 +35,7 @@
 -- S face of (i, j) joins (i, j + 1). Border faces are never traversed, exactly
 -- like OpenAdditive.components, because a chunk must not decide its border.
 --   * the face must not be sealed (sealedE / sealedS of the lower-coordinate
---     cell, the owner);
+--     cell, the owner), unless it carries a doorway (doorE / doorS, 0092);
 --   * if neither cell is a ramp: |floorY(a) - floorY(b)| <= stepMax ("face");
 --   * ramps: a ramp cell stands on the HIGH side and carries
 --     { axis = "x"|"z", dir = 1|-1, lowY, highY }. Verified in
@@ -153,11 +153,14 @@ local function eachFace(layout: any, fn: (number, number, string) -> ()): ()
 	end
 end
 
+-- A wall nothing can walk through: sealed and not a doorway (task 0092). The
+-- shadow layout of `openableGraph` and hand-built layouts carry no door tables.
 local function isSealed(layout: any, a: number, axis: string): boolean
+	local sealed, door = layout.sealedS, layout.doorS
 	if axis == "E" then
-		return layout.sealedE[a] == true
+		sealed, door = layout.sealedE, layout.doorE
 	end
-	return layout.sealedS[a] == true
+	return sealed[a] == true and not (door ~= nil and door[a] == true)
 end
 
 function WalkGraph.build(layout: any, opts: any?): Graph

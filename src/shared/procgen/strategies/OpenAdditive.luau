@@ -88,6 +88,8 @@ function OpenAdditive.world(config: any, seed: number): any
 		period = size.chunks * n,
 		boundary = boundary,
 		blocks = {},
+		-- Share of eligible wall faces that carry a doorway (task 0092). 0 = inert.
+		doorShare = ((config.generate or {}).openings or {}).share or 0,
 		ceiling = OpenAdditive.resolveCeiling(params),
 		terrainShares = Terrain.drawShares(seed, params.terrain),
 	}
@@ -765,11 +767,11 @@ local function settlePockets(make: any, layout: any, policy: string, stepMax: nu
 							and not OpenAdditive.faceV(make, gx, gz)
 							and math.abs(Terrain.terrainAt(make, gx - 1, gz) - floor) <= stepMax
 						)
-						or (i == n and not layout.sealedE[cellIndex])
+						or (i == n and not Layout.isWall(layout, "E", i, j))
 						or (j == 1 and not OpenAdditive.faceH(make, gx, gz) and math.abs(
 							Terrain.terrainAt(make, gx, gz - 1) - floor
 						) <= stepMax)
-						or (j == n and not layout.sealedS[cellIndex])
+						or (j == n and not Layout.isWall(layout, "S", i, j))
 					then
 						return true
 					end
@@ -853,18 +855,17 @@ local function placeDetails(make: any, layout: any): ()
 	end
 
 	local function openFaces(i: number, j: number): number
-		local index = Layout.index(n, i, j)
 		local count = 0
-		if i > 1 and not layout.sealedE[Layout.index(n, i - 1, j)] then
+		if i > 1 and not Layout.isWall(layout, "E", i - 1, j) then
 			count += 1
 		end
-		if i < n and not layout.sealedE[index] then
+		if i < n and not Layout.isWall(layout, "E", i, j) then
 			count += 1
 		end
-		if j > 1 and not layout.sealedS[Layout.index(n, i, j - 1)] then
+		if j > 1 and not Layout.isWall(layout, "S", i, j - 1) then
 			count += 1
 		end
-		if j < n and not layout.sealedS[index] then
+		if j < n and not Layout.isWall(layout, "S", i, j) then
 			count += 1
 		end
 		return count
@@ -947,6 +948,74 @@ local PASSES = {
 	placeDetails = placeDetails,
 }
 
+-- Doorways (task 0092). A doorway is a flag on a sealed face, decided by a pure
+-- function of the seed and the shared wall line, so it draws nothing from the
+-- RNG and a share of 0 leaves every layout byte for byte as it was:
+--
+--   door(line, k) = hash01(seed, salt, line, k) < share
+--               and not hash01(seed, salt, line, k - 1) < share
+--
+-- the second clause keeps two doorways from standing side by side on one wall
+-- line (it reads the hash alone, so it holds across chunk borders too). A face
+-- is eligible when it is a wall between two walkable cells of one flat level:
+-- no mass, no template, no ramp, equal floors. Faces on the chunk border are
+-- skipped: their far cell belongs to the neighbour, which may still turn it into
+-- mass.
+--
+-- It runs after every generate system (connectivity included): doorways are
+-- ADDED to the wall gaps `connect` opens, never counted by it, so the repair, the
+-- pockets and the details come out exactly as they did without doors, and the
+-- finished layout is the old one plus the flags.
+local function applyDoors(make: any, layout: any): number
+	local share = make.doorShare
+	if share <= 0 then
+		return 0
+	end
+	local n = layout.n
+	local originX, originZ = layout.cx * n, layout.cz * n
+	local seed = make.seed
+	local count = 0
+
+	local function eligible(a: number, b: number): boolean
+		return not layout.solid[a]
+			and not layout.solid[b]
+			and not layout.templateCell[a]
+			and not layout.templateCell[b]
+			and layout.ramp[a] == nil
+			and layout.ramp[b] == nil
+			and layout.floorY[a] == layout.floorY[b]
+	end
+
+	for j = 1, n do
+		for i = 1, n do
+			local index = Layout.index(n, i, j)
+			local gx = Common.canonical(make, originX + i - 1)
+			local gz = Common.canonical(make, originZ + j - 1)
+			-- East face: wall line gx + 1, row gz.
+			if i < n and layout.sealedE[index] and eligible(index, index + 1) then
+				if
+					Common.hash01(seed, "door:x", gx + 1, gz) < share
+					and not (Common.hash01(seed, "door:x", gx + 1, gz - 1) < share)
+				then
+					layout.doorE[index] = true
+					count += 1
+				end
+			end
+			-- South face: wall line gz + 1, column gx.
+			if j < n and layout.sealedS[index] and eligible(index, index + n) then
+				if
+					Common.hash01(seed, "door:z", gz + 1, gx) < share
+					and not (Common.hash01(seed, "door:z", gz + 1, gx - 1) < share)
+				then
+					layout.doorS[index] = true
+					count += 1
+				end
+			end
+		end
+	end
+	return count
+end
+
 function OpenAdditive.layout(make: any, cx: number, cz: number, options: any?): any
 	local opts = options or {}
 	local n, cell = make.n, make.cell
@@ -988,6 +1057,7 @@ function OpenAdditive.layout(make: any, cx: number, cz: number, options: any?): 
 	for _, system in ipairs(make.generators) do
 		(system.hooks.generate :: any)(make, layout, ctx)
 	end
+	applyDoors(make, layout)
 	return layout
 end
 
@@ -1012,18 +1082,17 @@ function OpenAdditive.spawn(make: any, layout: any): any
 		end
 	end
 	local function openFaces(i: number, j: number): number
-		local index = Layout.index(n, i, j)
 		local count = 0
-		if i > 1 and not layout.sealedE[Layout.index(n, i - 1, j)] then
+		if i > 1 and not Layout.isWall(layout, "E", i - 1, j) then
 			count += 1
 		end
-		if i < n and not layout.sealedE[index] then
+		if i < n and not Layout.isWall(layout, "E", i, j) then
 			count += 1
 		end
-		if j > 1 and not layout.sealedS[Layout.index(n, i, j - 1)] then
+		if j > 1 and not Layout.isWall(layout, "S", i, j - 1) then
 			count += 1
 		end
-		if j < n and not layout.sealedS[index] then
+		if j < n and not Layout.isWall(layout, "S", i, j) then
 			count += 1
 		end
 		return count

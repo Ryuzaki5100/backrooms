@@ -61,6 +61,12 @@ export type Layout = {
 	-- disagreed with themselves.
 	sealedE: { boolean },
 	sealedS: { boolean },
+	-- A doorway in a sealed face (task 0092): the face stays `sealed` (renderers
+	-- still see a wall) but it is walkable, so every walk, metric and clearing
+	-- check reads `sealed and not door`. Only owned faces (E and S) are stored, and
+	-- never on the chunk border, so no seam has to agree on one.
+	doorE: { boolean },
+	doorS: { boolean },
 	-- Heights and floor levels across the east and south borders, for wall spans.
 	outHeightE: { number },
 	outHeightS: { number },
@@ -92,6 +98,8 @@ function Layout.new(cx: number, cz: number, n: number, cell: number): Layout
 		hangS = {},
 		sealedE = {},
 		sealedS = {},
+		doorE = {},
+		doorS = {},
 		outHeightE = {},
 		outHeightS = {},
 		outFloorE = {},
@@ -109,6 +117,8 @@ function Layout.new(cx: number, cz: number, n: number, cell: number): Layout
 		layout.hangS[index] = false
 		layout.sealedE[index] = false
 		layout.sealedS[index] = false
+		layout.doorE[index] = false
+		layout.doorS[index] = false
 		layout.templateCell[index] = false
 	end
 	for j = 1, n do
@@ -146,6 +156,17 @@ function Layout.isSealed(layout: Layout, axis: string, i: number, j: number): bo
 		return layout.sealedE[index] == true
 	end
 	return layout.sealedS[index] == true
+end
+
+-- Whether a face is a wall nothing can walk through: sealed and without a
+-- doorway. Hand-built layouts may carry no door tables.
+function Layout.isWall(layout: Layout, axis: string, i: number, j: number): boolean
+	local index = Layout.index(layout.n, i, j)
+	local sealed, door = layout.sealedS, layout.doorS
+	if axis == "E" then
+		sealed, door = layout.sealedE, layout.doorE
+	end
+	return sealed[index] == true and not (door ~= nil and door[index] == true)
 end
 
 function Layout.seal(layout: Layout, axis: string, i: number, j: number, value: boolean): ()
