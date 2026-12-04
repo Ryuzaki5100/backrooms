@@ -1,7 +1,10 @@
-"""l0_wall_doorway_a: one-cell wall with a doorless opening, Level 0 kit.
+"""l0_wall_doorway_a/b/c: one-cell wall with a doorless opening, Level 0 kit.
 
 Kit row: level-0-kit.md section 3 `wall.doorway` (10 x 9 opening, matches
 config/levels/level-0.json generate.openings width 10 / height 9).
+Three convex MeshParts per module (`_jamb_l`, `_jamb_r`, `_header`) so the opening stays
+walkable: runtime cannot change CollisionFidelity and one MeshPart gets a hull that fills
+the opening (task 0079 review). Height variants 12 / 14 / 16 like the pillar script.
 Run: GUI Blender via MCP execute_blender_code (exec this file), or
      blender --background --python assets/blender/l0/l0_wall_doorway_a.py
 Axes (Blender): X = width, Y = thickness, Z = height. Pivot at floor centre.
@@ -22,39 +25,54 @@ import kit
 
 importlib.reload(kit)
 
-MODULE_ID = "l0_wall_doorway_a"
+VARIANTS = (("l0_wall_doorway_a", 12), ("l0_wall_doorway_b", 14), ("l0_wall_doorway_c", 16))
 SURFACE = "l0.wall"
 OPENING_W = 10  # studs, generate.openings.width
 OPENING_H = 9  # studs, generate.openings.height
 
 
-def build(export=True, save=True):
+def part(name, size, center):
+    bm = bmesh.new()
+    kit.bm_box(bm, size, center)
+    return kit.finish_mesh(name, bm, [SURFACE])
+
+
+def build(module_id, height, export=True, save=True):
     studs = kit.load_scale()
     width = studs["cell"]
-    height = studs["ceilingHeights"][1]
     thick = studs["wallThickness"]
     side = (width - OPENING_W) / 2
 
     kit.new_scene()
-    bm = bmesh.new()
-    for sign in (-1, 1):  # flanking panels, full height
-        kit.bm_box(bm, (side, thick, height), (sign * (OPENING_W + side) / 2, 0, height / 2))
-    kit.bm_box(  # lintel over the opening
-        bm, (OPENING_W, thick, height - OPENING_H), (0, 0, OPENING_H + (height - OPENING_H) / 2)
+    parts = []
+    for tag, sign in (("jamb_l", -1), ("jamb_r", 1)):  # flanking panels, full height
+        parts.append(
+            part(
+                module_id + "_" + tag,
+                (side, thick, height),
+                (sign * (OPENING_W + side) / 2, 0, height / 2),
+            )
+        )
+    parts.append(  # header over the opening
+        part(
+            module_id + "_header",
+            (OPENING_W, thick, height - OPENING_H),
+            (0, 0, OPENING_H + (height - OPENING_H) / 2),
+        )
     )
-    wall = kit.finish_mesh(MODULE_ID, bm, [SURFACE])
-    parts = [wall]
     sockets = [
         kit.add_socket("end_neg", (-width / 2, 0, 0), "-x"),
         kit.add_socket("end_pos", (width / 2, 0, 0), "+x"),
         kit.add_socket("opening", (0, 0, 0), "+y"),
     ]
     result = kit.report(parts)
+    result["parts"] = [p.name for p in parts]
     if export:
-        kit.export_fbx(MODULE_ID, parts + sockets)
+        kit.export_fbx(module_id, parts + sockets)
     if save:
-        kit.save_blend(os.path.join(kit.repo_root(), "assets", "blender", "l0", MODULE_ID + ".blend"))
+        kit.save_blend(os.path.join(kit.repo_root(), "assets", "blender", "l0", module_id + ".blend"))
     return result
 
 
-print("RESULT", MODULE_ID, build())
+for _id, _h in VARIANTS:
+    print("RESULT", _id, build(_id, _h))
