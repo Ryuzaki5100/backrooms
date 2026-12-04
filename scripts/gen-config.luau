@@ -112,8 +112,8 @@ end
 --   `doorway`            family wall: X length one cell, Z the wall thickness, one
 --                        module per height (the renderer picks by the wall's height),
 --                        the opening (generate.openings) must fit inside the module
---   `arch`               family arch: X length one cell (the renderer drops a
---                        module that is not one cell long)
+--   `arch`               family arch: X length one cell, one module per height
+--                        (the renderer picks the tallest that fits the wall)
 --   `detail.<id>`        family light: <id> must be a declared detail
 local function checkModules(config: any): { string }
 	local errors: { string } = {}
@@ -219,6 +219,21 @@ local function checkModules(config: any): { string }
 						`{at}: module '{id}' thickness {dims[3]} does not fit the wall thickness {thickness}`
 					)
 				end
+			elseif isArch then
+				local dims = module.dims
+				if cell == nil or dims[1] ~= cell then
+					table.insert(
+						errors,
+						`{at}: module '{id}' length {dims[1]} does not fit one cell ({tostring(cell)})`
+					)
+				end
+				if heights[dims[2]] ~= nil then
+					table.insert(
+						errors,
+						`{at}: module '{id}' has the same height {dims[2]} as '{heights[dims[2]]}'`
+					)
+				end
+				heights[dims[2]] = id
 			elseif isColumn then
 				local dims = module.dims
 				for _, studs in ipairs(columnStuds) do

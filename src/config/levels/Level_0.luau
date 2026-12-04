@@ -305,7 +305,11 @@ return {
 			["wall.straight"] = "l0.wall",
 		},
 		["modules"] = {
-			["arch"] = "l0_arch_row_a",
+			["arch"] = {
+				"l0_arch_row_a",
+				"l0_arch_row_b",
+				"l0_arch_row_c",
+			},
 			["column"] = {
 				"l0_pillar_square_a",
 				"l0_pillar_square_b",
@@ -454,6 +458,25 @@ return {
 					["anchor"] = true,
 					["arch"] = {
 						["share"] = 0.4,
+					},
+					["params"] = {
+						["ceiling"] = {
+							["bands"] = {
+								{
+									["height"] = 12,
+									["weight"] = 45,
+								},
+								{
+									["height"] = 16,
+									["weight"] = 45,
+								},
+								{
+									["height"] = 36,
+									["weight"] = 10,
+								},
+							},
+							["zoneBlocks"] = 1,
+						},
 					},
 				},
 				["source"] = "60-lore/levels/level-0.md",

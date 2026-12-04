@@ -825,17 +825,19 @@ end
 
 -- Arches (task 0094). A face flagged `archE` / `archS` stays `sealed` for every
 -- other reader (it is not walkable) and renders as an arch: see-through, a half
--- wall with a post at each end. The wall run is broken at the face, as at a door.
+-- opening with a post at each end. The wall run is broken at the face, as at a door.
+-- The opening is always walkable (task 0102): there is no half wall at the floor.
 --
---   module     `moduleFor("arch", zone)` offers the multi-part module (one cell
---              long). The spec is one module order whose own box is the half wall;
---              `fallback` carries the primitive pieces for a module not loaded.
---   primitive  no module: the half wall (thickness x ARCH_WALL_HEIGHT x cell) and
---              two ARCH_POST x ARCH_POST_HEIGHT x ARCH_POST posts.
+--   module     `moduleFor("arch", zone, span)` offers the multi-part module (one cell
+--              long) of the tallest variant that fits the wall's span: low,
+--              standard or huge, told apart by the room's ceiling. The spec is one
+--              module order whose own box is the lintel; `fallback` carries the
+--              primitive pieces for a module not loaded.
+--   primitive  no module: a lintel above ARCH_CLEAR_HEIGHT (thickness x the rest
+--              of the span x cell) and two ARCH_POST x span x ARCH_POST posts.
 -- CollisionFidelity is never set here or at runtime: the pieces are plain parts.
-local ARCH_WALL_HEIGHT = 4
+local ARCH_CLEAR_HEIGHT = 9
 local ARCH_POST = 1.5
-local ARCH_POST_HEIGHT = 9
 
 local function isArch(layout: any, axis: string, index: number): boolean
 	local flags = if axis == "E" then layout.archE else layout.archS
@@ -851,22 +853,29 @@ local function archBoxes(
 	alongX: boolean
 ): { { kind: string, size: { number }, position: { number } } }
 	local thickness = style.wallThickness
-	local function box(kind: string, along: number, length: number, width: number, height: number)
+	local function box(
+		kind: string,
+		along: number,
+		length: number,
+		width: number,
+		height: number,
+		lift: number
+	)
 		local x = if alongX then centre[1] + along else centre[1]
 		local z = if alongX then centre[3] else centre[3] + along
 		return {
 			kind = kind,
 			size = if alongX then { length, height, width } else { width, height, length },
-			position = { x, bottom + height / 2, z },
+			position = { x, bottom + lift + height / 2, z },
 		}
 	end
-	local wallHeight = math.min(ARCH_WALL_HEIGHT, top - bottom)
-	local postHeight = math.min(ARCH_POST_HEIGHT, top - bottom)
+	local span = top - bottom
+	local clear = math.min(ARCH_CLEAR_HEIGHT, span)
 	local postOffset = (cell - ARCH_POST) / 2
 	return {
-		box("archWall", 0, cell, thickness, wallHeight),
-		box("archPost", -postOffset, ARCH_POST, ARCH_POST, postHeight),
-		box("archPost", postOffset, ARCH_POST, ARCH_POST, postHeight),
+		box("archWall", 0, cell, thickness, span - clear, clear),
+		box("archPost", -postOffset, ARCH_POST, ARCH_POST, span, 0),
+		box("archPost", postOffset, ARCH_POST, ARCH_POST, span, 0),
 	}
 end
 
@@ -898,7 +907,7 @@ local function arch(
 	local found: any = nil
 	local moduleFor = style.moduleFor
 	if moduleFor ~= nil then
-		found = moduleFor("arch", zoneKey(style, i, j))
+		found = moduleFor("arch", zoneKey(style, i, j), top - bottom)
 		if found ~= nil and (found.dims[1] ~= cell or found.dims[2] > top - bottom) then
 			found = nil
 		end

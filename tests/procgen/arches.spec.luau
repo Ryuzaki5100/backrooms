@@ -3,8 +3,9 @@
 -- Arch rooms (task 0094): the `arches` zone of Level 0. Lore: 60-lore/levels/level-0.md
 -- (Arches row, deep-wet carpet, "arch rooms ~6%, small, often at dead ends", exempt
 -- from Peripheral Shift). An arch face is a sealed wall the renderer builds see-through
--- (a half wall plus posts); it is NOT walkable, so the walk graph and metrics read it
--- as the wall it is.
+-- (posts and a lintel, no half wall); the walk graph and metrics still read it as the
+-- wall it is. Task 0102: arches come low (12), standard (16) and huge (36, raised
+-- ceiling), always with a walkable opening and a smooth curve.
 
 local H = require("../harness")
 local OpenAdditive = require("../../src/shared/procgen/strategies/OpenAdditive")
@@ -161,6 +162,7 @@ H.test("a level with no arch zone, or arch share 0, is byte-identical to before"
 	lobbyOnly.zones.types = { lobbyOnly.zones.types[1] }
 	local zero = wrapConfig()
 	zero.zones.types[2].overrides.arch.share = 0
+	zero.zones.types[2].overrides.params = nil
 	for seed, pin in pairs(pins) do
 		for label, config in pairs({ lobbyOnly = lobbyOnly, zero = zero }) do
 			local fp, count = fingerprint(config, seed)
@@ -311,19 +313,21 @@ local function oneArch(axis: string): any
 	return layout
 end
 
-H.test("without the module an arch renders a half wall plus two posts", function()
+H.test("without the module an arch renders a lintel plus two full-height posts", function()
 	for _, axis in ipairs({ "E", "S" }) do
 		local parts = ChunkRenderer.describe(oneArch(axis), { style = { budget = 100 } })
 		H.eq(#ofKind(parts, "arch"), 0, "no module order")
 		local walls = ofKind(parts, "archWall")
 		local posts = ofKind(parts, "archPost")
-		H.eq(#walls, 1, "one half wall")
+		H.eq(#walls, 1, "one lintel")
 		H.eq(#posts, 2, "two posts")
 		local size = walls[1].size
-		local expected = if axis == "E" then { 1, 4, 16 } else { 16, 4, 1 }
-		H.eq(table.concat(size, "x"), table.concat(expected, "x"), "half wall 1x4x16")
+		local expected = if axis == "E" then { 1, 3, 16 } else { 16, 3, 1 }
+		H.eq(table.concat(size, "x"), table.concat(expected, "x"), "lintel 3 studs deep")
+		-- Walkable: nothing below the lintel between the posts.
+		H.eq(walls[1].position[2] - size[2] / 2, 9, "lintel starts 9 studs up")
 		for _, post in ipairs(posts) do
-			H.eq(table.concat(post.size, "x"), "1.5x9x1.5", "post size")
+			H.eq(table.concat(post.size, "x"), "1.5x12x1.5", "post size")
 		end
 		H.eq(#ofKind(parts, "wall"), 0, "the face is not a full wall")
 	end
@@ -360,6 +364,105 @@ H.test("with the module an arch is one module order carrying its primitive fallb
 	})
 	H.eq(#ofKind(wrong, "arch"), 0)
 	H.eq(#ofKind(wrong, "archWall"), 1)
+end)
+
+-- Variant pick (task 0102) -----------------------------------------------------
+
+local MODULES = {
+	{ id = "l0_arch_row_a", assetId = "rbxassetid://1", dims = { 16, 12, 1.5 } },
+	{ id = "l0_arch_row_b", assetId = "rbxassetid://2", dims = { 16, 16, 1.5 } },
+	{ id = "l0_arch_row_c", assetId = "rbxassetid://3", dims = { 16, 36, 1.5 } },
+}
+
+-- The tallest module that fits a span, as KitAssets does.
+local function pickFor(_role: string, _zone: string?, span: number?): any
+	local best = nil
+	for _, module in ipairs(MODULES) do
+		if
+			span ~= nil
+			and module.dims[2] <= span
+			and (best == nil or module.dims[2] > best.dims[2])
+		then
+			best = module
+		end
+	end
+	return best
+end
+
+local function archOrders(layout: any): { any }
+	local parts = ChunkRenderer.describe(layout, { style = { budget = 100 }, moduleFor = pickFor })
+	return ofKind(parts, "arch")
+end
+
+H.test("the arch variant follows the ceiling: low 12, standard 16, huge 36", function()
+	local expected = { [12] = "l0_arch_row_a", [16] = "l0_arch_row_b", [36] = "l0_arch_row_c" }
+	for height, id in pairs(expected) do
+		local layout = oneArch("S")
+		for index = 1, 16 do
+			layout.height[index] = height
+		end
+		local first = archOrders(layout)
+		H.eq(#first, 1, `one module at {height}`)
+		H.eq(first[1].module.id, id, `variant at {height}`)
+		H.eq(archOrders(layout)[1].module.id, id, "deterministic")
+	end
+end)
+
+H.test("every arch variant is walkable: clear width and height for an R15 character", function()
+	-- Authored clearances (assets/blender/l0/l0_arch_row_*.py): the opening spans the cell
+	-- between two 1.5-stud posts and springs at the heights below; R15 is about 5.5 studs.
+	local springs = { l0_arch_row_a = 9, l0_arch_row_b = 11, l0_arch_row_c = 24.5 }
+	local catalog = (require("../../src/config/assets/Catalog") :: any).modules
+	for id, spring in pairs(springs) do
+		local module = catalog[id]
+		H.ok(module ~= nil, id .. " is in the Catalog")
+		H.ok(module.dims[1] - 3 >= 6, "clear width at least 6 studs")
+		H.ok(spring >= 9, "clear height at the posts at least 9 studs")
+		H.ok(spring < module.dims[2], "lintel above the opening")
+	end
+end)
+
+H.test("a raised ceiling exists only in arch zones, and only as a huge-arch height", function()
+	local config = wrapConfig()
+	local seen = { [12] = 0, [16] = 0, [36] = 0 }
+	for seed = 1, 12 do
+		local make = OpenAdditive.world(config, seed)
+		for cz = 0, 2 do
+			for cx = 0, 2 do
+				local layout = OpenAdditive.layout(make, cx, cz)
+				local n = layout.n
+				for j = 1, n do
+					for i = 1, n do
+						local index = ChunkLayout.index(n, i, j)
+						local gx = Common.canonical(make, layout.cx * n + i - 1)
+						local gz = Common.canonical(make, layout.cz * n + j - 1)
+						local zone = Zones.at(make, gx, gz)
+						local height = layout.height[index]
+						if height > 16 then
+							H.eq(zone, "arches", "tall ceiling only in an arch zone")
+							H.eq(height, 36, "the raised ceiling is 36")
+						end
+						if zone == "arches" then
+							H.ok(seen[height] ~= nil, `arch zone ceiling {height} is 12, 16 or 36`)
+							seen[height] += 1
+						end
+					end
+				end
+			end
+		end
+	end
+	H.ok(seen[12] > 0 and seen[16] > 0 and seen[36] > 0, "all three arch heights occur")
+	-- The same world twice picks the same heights.
+	local a, b = OpenAdditive.world(config, 42), OpenAdditive.world(config, 42)
+	for gx = 0, 107, 6 do
+		for gz = 0, 107, 6 do
+			H.eq(
+				select(2, OpenAdditive.cell(a, gx, gz)),
+				select(2, OpenAdditive.cell(b, gx, gz)),
+				"deterministic"
+			)
+		end
+	end
 end)
 
 H.test("part cost of the arches zone", function()

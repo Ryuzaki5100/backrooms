@@ -215,7 +215,11 @@
         "l0_wall_doorway_b",
         "l0_wall_doorway_c"
       ],
-      "arch": "l0_arch_row_a",
+      "arch": [
+        "l0_arch_row_a",
+        "l0_arch_row_b",
+        "l0_arch_row_c"
+      ],
       "detail.ceiling_light": "l0_light_troffer_a",
       "detail.ceiling_light_off": "l0_light_troffer_b"
     },
@@ -321,6 +325,25 @@
           "anchor": true,
           "arch": {
             "share": 0.4
+          },
+          "params": {
+            "ceiling": {
+              "bands": [
+                {
+                  "height": 12,
+                  "weight": 45
+                },
+                {
+                  "height": 16,
+                  "weight": 45
+                },
+                {
+                  "height": 36,
+                  "weight": 10
+                }
+              ],
+              "zoneBlocks": 1
+            }
           }
         }
       }

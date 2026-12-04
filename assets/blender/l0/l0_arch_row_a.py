@@ -1,13 +1,19 @@
-"""l0_arch_row_a: one cell of an arch row (half wall, end posts, curved arch), Level 0 kit.
+"""l0_arch_row_a: one cell of an arch row, Level 0 kit. LOW: module height 12, soffit 9 to 11.
 
-Kit row: level-0-kit.md section 3 `arch.row` (half wall 1 x 4 x 16, posts 1.5 x 9 x 1.5).
-Authored as convex MeshParts (runtime cannot change CollisionFidelity; one concave mesh
-would get a filled hull): two posts, the half wall, and the spandrel split into ARCH_PARTS
-trapezoid slices whose undersides are chords of a circular segment (spring z = 6, apex
-z = 8, top z = 9). Parts: _post_l, _post_r, _half, _arch_0.._arch_N.
+Smooth circular-segment arch: the opening is the full cell between two posts (clear width
+13 studs, an R15 character is about 5.5 wide and 5.5 tall), springing at z = 9 and
+peaking at z = 11 under a solid lintel up to the module height 12. The soffit is
+ARCH_SEGMENTS = 32 flat-quad steps of equal angle, smooth-shaded. There is no half wall:
+the floor of the opening is clear, so the arch is always walkable.
+Authored as convex-ish MeshParts (runtime cannot change CollisionFidelity; one concave mesh
+would get a filled hull): two posts and ARCH_GROUPS spandrel groups of ARCH_SEGMENTS /
+ARCH_GROUPS soffit steps each, so a group's hull intrudes into the opening by well under
+half a stud. Parts: _post_l, _post_r, _arch_0.._arch_N.
 Axes (Blender): X = along the row, Y = thickness, Z = height. Pivot at floor centre.
+Kit row: level-0-kit.md section 3 `arch.row`; arch height variants are creative (task 0102).
 """
 
+import math
 import os
 import sys
 
@@ -26,24 +32,32 @@ importlib.reload(kit)
 MODULE_ID = "l0_arch_row_a"
 SURFACE = "l0.wall"
 POST = 1.5  # studs
-POST_H = 9
-HALF_H = 4
-SPRING_Z = 6
-APEX_Z = 8
-ARCH_PARTS = 6
+TOTAL_H = 12
+SPRING_Z = 9
+APEX_Z = 11
+ARCH_SEGMENTS = 32
+ARCH_GROUPS = 8
 
 
-def slice_part(name, x0, z0, x1, z1, thick):
-    """Convex trapezoid prism: underside is the chord (x0,z0)-(x1,z1), top is z = POST_H."""
+def spandrel_part(name, pts, thick):
+    """Prism over the profile: soffit points left to right, then up to TOTAL_H and back."""
     bm = bmesh.new()
-    ring = [(x0, z0), (x1, z1), (x1, POST_H), (x0, POST_H)]
+    ring = list(pts) + [(pts[-1][0], TOTAL_H), (pts[0][0], TOTAL_H)]
     front = [bm.verts.new((x, -thick / 2, z)) for x, z in ring]
     back = [bm.verts.new((x, thick / 2, z)) for x, z in ring]
+    count = len(ring)
     bm.faces.new(front[::-1])
     bm.faces.new(back)
-    for k in range(4):
-        n = (k + 1) % 4
-        bm.faces.new((front[k], front[n], back[n], back[k]))
+    soffit = []
+    for k in range(count):
+        n = (k + 1) % count
+        face = bm.faces.new((front[k], front[n], back[n], back[k]))
+        if k < len(pts) - 1:
+            soffit.append(face)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for face in soffit:
+        face.smooth = True
+    bmesh.ops.triangulate(bm, faces=list(bm.faces))
     return kit.finish_mesh(name, bm, [SURFACE])
 
 
@@ -53,29 +67,41 @@ def box_part(name, size, center):
     return kit.finish_mesh(name, bm, [SURFACE])
 
 
+def soffit_points(x_half):
+    rise = APEX_Z - SPRING_Z
+    radius = (x_half**2 + rise**2) / (2 * rise)
+    centre_z = APEX_Z - radius
+    theta0 = math.asin(x_half / radius)
+    pts = []
+    for i in range(ARCH_SEGMENTS + 1):
+        theta = -theta0 + 2 * theta0 * i / ARCH_SEGMENTS
+        pts.append((radius * math.sin(theta), centre_z + radius * math.cos(theta)))
+    pts[0] = (-x_half, SPRING_Z)
+    pts[-1] = (x_half, SPRING_Z)
+    return pts
+
+
 def build(export=True, save=True):
     studs = kit.load_scale()
     width = studs["cell"]
     thick = studs["wallThickness"]
     x_half = width / 2 - POST
-    rise = APEX_Z - SPRING_Z
-    radius = (x_half**2 + rise**2) / (2 * rise)
-    centre_z = APEX_Z - radius
 
     kit.new_scene()
     parts = []
     for tag, sx in (("post_l", -1), ("post_r", 1)):
         parts.append(
             box_part(
-                MODULE_ID + "_" + tag, (POST, POST, POST_H), (sx * (width - POST) / 2, 0, POST_H / 2)
+                MODULE_ID + "_" + tag,
+                (POST, POST, TOTAL_H),
+                (sx * (width - POST) / 2, 0, TOTAL_H / 2),
             )
         )
-    parts.append(box_part(MODULE_ID + "_half", (2 * x_half, thick, HALF_H), (0, 0, HALF_H / 2)))
-    xs = [-x_half + 2 * x_half * i / ARCH_PARTS for i in range(ARCH_PARTS + 1)]
-    zs = [centre_z + (radius**2 - x**2) ** 0.5 for x in xs]
-    for i in range(ARCH_PARTS):
+    pts = soffit_points(x_half)
+    step = ARCH_SEGMENTS // ARCH_GROUPS
+    for g in range(ARCH_GROUPS):
         parts.append(
-            slice_part(f"{MODULE_ID}_arch_{i}", xs[i], zs[i], xs[i + 1], zs[i + 1], thick)
+            spandrel_part(f"{MODULE_ID}_arch_{g}", pts[g * step : (g + 1) * step + 1], thick)
         )
     sockets = [
         kit.add_socket("end_neg", (-width / 2, 0, 0), "-x"),

@@ -462,7 +462,7 @@
       "blend": "assets/blender/l0/l0_arch_row_a.blend",
       "dims": [
         16,
-        9,
+        12,
         1.5
       ],
       "pivot": "floor_centre",
@@ -494,11 +494,107 @@
           "material": "l0.wall"
         }
       ],
-      "tris": 108,
+      "tris": 216,
       "collision": "hull",
       "provenance": {
         "class": "creative",
-        "ref": "level-0-kit.md section 3 arch.row: half wall 1 x 4 x 16, posts 1.5 x 9 x 1.5 [reference-supported: 2.jpg]; curved segmental arch is creative; re-authored as 9 convex MeshParts (_post_l, _post_r, _half, _arch_0.._arch_5), collision 'hull' = per-part convex hulls"
+        "ref": "low: module 12 high, smooth 32-step soffit 9..11, no half wall (always walkable); 10 convex-ish MeshParts (_post_l, _post_r, _arch_0.._arch_7), collision 'hull' = per-part hulls; creative (task 0102)"
+      }
+    },
+    {
+      "id": "l0_arch_row_b",
+      "kit": "l0",
+      "slot": "arch",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_arch_row_b.py",
+      "blend": "assets/blender/l0/l0_arch_row_b.blend",
+      "dims": [
+        16,
+        16,
+        1.5
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "end_neg",
+          "position": [
+            -8,
+            0,
+            0
+          ],
+          "facing": "-x",
+          "kind": "wall_end"
+        },
+        {
+          "name": "end_pos",
+          "position": [
+            8,
+            0,
+            0
+          ],
+          "facing": "+x",
+          "kind": "wall_end"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "surface",
+          "material": "l0.wall"
+        }
+      ],
+      "tris": 216,
+      "collision": "hull",
+      "provenance": {
+        "class": "creative",
+        "ref": "standard: module 16 high, smooth 32-step soffit 11..15, no half wall; creative (task 0102)"
+      }
+    },
+    {
+      "id": "l0_arch_row_c",
+      "kit": "l0",
+      "slot": "arch",
+      "status": "uploaded",
+      "source": "assets/blender/l0/l0_arch_row_c.py",
+      "blend": "assets/blender/l0/l0_arch_row_c.blend",
+      "dims": [
+        16,
+        36,
+        1.5
+      ],
+      "pivot": "floor_centre",
+      "sockets": [
+        {
+          "name": "end_neg",
+          "position": [
+            -8,
+            0,
+            0
+          ],
+          "facing": "-x",
+          "kind": "wall_end"
+        },
+        {
+          "name": "end_pos",
+          "position": [
+            8,
+            0,
+            0
+          ],
+          "facing": "+x",
+          "kind": "wall_end"
+        }
+      ],
+      "materials": [
+        {
+          "slot": "surface",
+          "material": "l0.wall"
+        }
+      ],
+      "tris": 216,
+      "collision": "hull",
+      "provenance": {
+        "class": "creative",
+        "ref": "huge: module 36 high for a raised-ceiling arch room, soffit 24.5..31 (semicircle), no half wall; creative (task 0102)"
       }
     },
     {
