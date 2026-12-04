@@ -7,13 +7,13 @@ local function cfg(intensity: number): any
 	return {
 		intensity = intensity,
 		reducedMotionBurstScale = 0.25,
-		vignetteAlpha = 0.45,
-		grainAlpha = 0.06,
+		vignetteAlpha = 0.55,
+		grainAlpha = 0.10,
 		grainFps = 24,
-		scanlineAlpha = 0.04,
-		exposureBreath = 0.015,
-		burst = { meanInterval = 25, minInterval = 8, duration = 0.18, maxAlpha = 0.09 },
-		trackingBand = { alpha = 0.05, height = 0.012, speed = 0.08 },
+		scanlineAlpha = 0.07,
+		exposureBreath = 0.025,
+		burst = { meanInterval = 15, minInterval = 6, duration = 0.18, maxAlpha = 0.13 },
+		trackingBand = { alpha = 0.08, height = 0.012, speed = 0.08 },
 	}
 end
 
