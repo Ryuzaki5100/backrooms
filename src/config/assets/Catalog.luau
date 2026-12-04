@@ -21,6 +21,65 @@ return {
 			["pivot"] = "floor_centre",
 			["slot"] = "arch",
 		},
+		["l0_ceiling_vent_a"] = {
+			["assetId"] = "80353700254886",
+			["dims"] = {
+				2.14,
+				0.3,
+				2.14,
+			},
+			["id"] = "l0_ceiling_vent_a",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.ceiling",
+					["slot"] = "plate",
+				},
+				{
+					["material"] = "l0.ceiling_damaged",
+					["slot"] = "slats",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "ceiling",
+		},
+		["l0_fixture_outlet_a"] = {
+			["assetId"] = "138540194537127",
+			["dims"] = {
+				0.5,
+				0.8,
+				0.12,
+			},
+			["id"] = "l0_fixture_outlet_a",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.wall",
+					["slot"] = "plate",
+				},
+				{
+					["material"] = "l0.carpet",
+					["slot"] = "slots",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "fixture",
+		},
+		["l0_hole_pit_a"] = {
+			["assetId"] = "116901540238172",
+			["dims"] = {
+				3.7,
+				6.2,
+				3.7,
+			},
+			["id"] = "l0_hole_pit_a",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.carpet_stained",
+					["slot"] = "pit",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "hole",
+		},
 		["l0_light_troffer_a"] = {
 			["assetId"] = "116353619322049",
 			["dims"] = {
@@ -36,6 +95,27 @@ return {
 				},
 				{
 					["material"] = "l0.light_lens",
+					["slot"] = "lens",
+				},
+			},
+			["pivot"] = "floor_centre",
+			["slot"] = "light",
+		},
+		["l0_light_troffer_b"] = {
+			["assetId"] = "118287397820049",
+			["dims"] = {
+				2.14,
+				0.4,
+				4.3,
+			},
+			["id"] = "l0_light_troffer_b",
+			["materialSlots"] = {
+				{
+					["material"] = "l0.ceiling",
+					["slot"] = "frame",
+				},
+				{
+					["material"] = "l0.ceiling_damaged",
 					["slot"] = "lens",
 				},
 			},
