@@ -112,7 +112,8 @@ local function prepare(part: MeshPart, entry: Module): ()
 		local record = nil
 		for _, slot in ipairs(entry.materialSlots) do
 			if slot.slot == "lens" then
-				record = Materials[slot.material]
+				local records = Materials.materials
+				record = if records ~= nil then records[slot.material] else nil
 				break
 			end
 		end
