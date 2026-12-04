@@ -295,6 +295,9 @@ return {
 			["wall.damaged"] = "l0.wall_damaged",
 			["wall.straight"] = "l0.wall",
 		},
+		["modules"] = {
+			["wall.straight"] = "l0_wall_straight_a",
+		},
 		["surfaces"] = {
 			["default"] = {
 				["ceiling"] = "ceiling.plain",

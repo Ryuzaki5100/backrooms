@@ -22,6 +22,8 @@
 local CollectionService = game:GetService("CollectionService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local KitAssets = require(script.Parent.KitAssets)
+
 local Build = {}
 
 local FOLDER_NAME = "NoclipBuild"
@@ -164,29 +166,8 @@ local function refuseQa(parts: { any }, options: any?, caller: string): ()
 	end
 end
 
--- One spec -> one instance under `folder`. Shared by `apply` and `applyChunk` so
--- the two cannot diverge on how a part or a template is made.
-local function instanceSpec(spec: any, folder: Folder): ()
-	if spec.template ~= nil then
-		applyTemplate(spec, folder)
-		return
-	end
-
-	-- Ramps are true wedges (ADR 0029), not tilted boxes. Part yaw is in degrees
-	-- (ChunkRenderer documents the wedge mapping), hence math.rad(spec.yaw).
-	local part: BasePart = if spec.wedge == true
-		then Instance.new("WedgePart")
-		else Instance.new("Part")
-	part.Name = tostring(spec.owner) .. "_" .. tostring(spec.kind)
-	part.Size = toVector(spec.size)
-	local cframe = CFrame.new(toVector(spec.position))
-	if spec.yaw ~= nil and spec.yaw ~= 0 then
-		cframe = cframe * CFrame.Angles(0, math.rad(spec.yaw), 0)
-	end
-	if spec.pitch ~= nil and spec.pitch ~= 0 then
-		cframe = cframe * CFrame.Angles(0, 0, math.rad(spec.pitch))
-	end
-	part.CFrame = cframe
+-- Surface, collision and tags shared by a primitive and a kit module clone.
+local function decorate(part: BasePart, spec: any): ()
 	part.Anchored = true
 	part.CanCollide = spec.canCollide ~= false
 	part.Material = materialOf(spec.material)
@@ -220,6 +201,57 @@ local function instanceSpec(spec: any, folder: Folder): ()
 		part:SetAttribute("NoclipOpening", spec.opening)
 		CollectionService:AddTag(part, "NoclipOpening")
 	end
+end
+
+-- A kit module order (ADR 0041 D116): clone the uploaded MeshPart, pivot it at its
+-- floor centre and dress it in the spec's surface. False when the template is not
+-- loaded, so the caller builds the primitive the spec also describes.
+local function applyModule(spec: any, folder: Folder): boolean
+	local order = spec.module
+	local template = KitAssets.template(order.assetId)
+	if template == nil then
+		return false
+	end
+	local part = template:Clone()
+	part.Name = tostring(spec.owner) .. "_" .. tostring(spec.kind)
+	local cframe = CFrame.new(toVector(order.position))
+	if order.yaw ~= 0 then
+		cframe = cframe * CFrame.Angles(0, math.rad(order.yaw), 0)
+	end
+	part:PivotTo(cframe)
+	decorate(part, spec)
+	part:SetAttribute("noclipModule", order.id)
+	part.Parent = folder
+	return true
+end
+
+-- One spec -> one instance under `folder`. Shared by `apply` and `applyChunk` so
+-- the two cannot diverge on how a part or a template is made.
+local function instanceSpec(spec: any, folder: Folder): ()
+	if spec.template ~= nil then
+		applyTemplate(spec, folder)
+		return
+	end
+	if spec.module ~= nil and applyModule(spec, folder) then
+		return
+	end
+
+	-- Ramps are true wedges (ADR 0029), not tilted boxes. Part yaw is in degrees
+	-- (ChunkRenderer documents the wedge mapping), hence math.rad(spec.yaw).
+	local part: BasePart = if spec.wedge == true
+		then Instance.new("WedgePart")
+		else Instance.new("Part")
+	part.Name = tostring(spec.owner) .. "_" .. tostring(spec.kind)
+	part.Size = toVector(spec.size)
+	local cframe = CFrame.new(toVector(spec.position))
+	if spec.yaw ~= nil and spec.yaw ~= 0 then
+		cframe = cframe * CFrame.Angles(0, math.rad(spec.yaw), 0)
+	end
+	if spec.pitch ~= nil and spec.pitch ~= 0 then
+		cframe = cframe * CFrame.Angles(0, 0, math.rad(spec.pitch))
+	end
+	part.CFrame = cframe
+	decorate(part, spec)
 	part.Parent = folder
 end
 
