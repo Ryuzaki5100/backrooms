@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 
 -- ServerScriptService.Level.LevelHost; Build lives in ServerScriptService.Procgen.
 local Build = require(script.Parent.Parent:WaitForChild("Procgen"):WaitForChild("Build"))
+local KitAssets = require(script.Parent.Parent:WaitForChild("Procgen"):WaitForChild("KitAssets"))
 
 local Procgen = ReplicatedStorage:WaitForChild("Procgen")
 local Config = require(Procgen:WaitForChild("Config"))
@@ -163,6 +164,16 @@ function LevelHost.start(levelId: string): Host
 		enclosure = render.enclosure,
 		worldChunks = size.chunks,
 	}
+	local kitStarted = os.clock()
+	local kitCount = KitAssets.load(config)
+	print(
+		string.format(
+			"[noclip] KitAssets: %d module(s) in %.2f s",
+			kitCount,
+			os.clock() - kitStarted
+		)
+	)
+	renderOptions.moduleFor = KitAssets.moduleFor(config)
 	print(
 		string.format(
 			"[noclip] zones: %s (default %s)",
