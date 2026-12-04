@@ -130,3 +130,19 @@ overridable by a `studsPerTile` field in materials.json). `l0.wall` = 10 (varian
 primitive wall (checked side by side in Studio). Modules: wall_straight, wall_doorway,
 wall_corner, pillar_square, light_troffer (frame + lens parts), arch_row (real arch, 168 tris).
 Open: no lens material key exists, so the troffer lens uses `l0.ceiling` until one is added.
+
+### Rule: MCP builds, headless exports (task 0087)
+
+Blender MCP is for interactive building and inspection (`look`, dims/tris). Export and
+`.blend` saves happen headless (`blender --background --python <module>.py`).
+
+Task 0085 incident: FBX export over MCP failed (the addon's execution context has no
+`context.selected_objects`) and a `temp_override` retry crashed the user's Blender.
+So `kit.export_fbx` and `kit.save_blend` are no-ops unless `bpy.app.background` is true;
+module scripts under MCP build, validate and print `RESULT <id> {dims, tris}` only. There
+is no `temp_override` export path; do not add one. `kit.new_scene` already uses
+`read_homefile(use_empty=True)`, so modules run unpatched under MCP (the old "known gap"
+above is closed).
+
+`materials.json` colours may be float lists (linear) or sRGB hex strings (`"#F2F5E6"`);
+`kit.parse_color` converts hex to linear.
