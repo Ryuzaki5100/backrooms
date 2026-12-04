@@ -3,6 +3,8 @@
 # Never fails or blocks a commit. Set PRODEV_NO_BACKUP=1 to skip;
 # PRODEV_FORCE_BACKUP=1 forces it inside a linked worktree.
 
+command -v git-lfs >/dev/null 2>&1 && git lfs post-commit "$@"
+
 [ "${PRODEV_NO_BACKUP:-}" = "1" ] && exit 0
 command -v rojo >/dev/null 2>&1 || exit 0
 command -v lune >/dev/null 2>&1 || exit 0
