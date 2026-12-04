@@ -567,6 +567,12 @@
               "type": "integer",
               "minimum": 2,
               "maximum": 24
+            },
+            "share": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Share of flat wall faces that carry a doorway, added to the wall gaps the connectivity pass opens. 0 or absent = none."
             }
           }
         },

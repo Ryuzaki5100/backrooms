@@ -118,6 +118,11 @@ function Config.fingerprint(config: any, applied: { { id: string, version: numbe
 		.. tostring(openings.width or 4)
 		.. "x"
 		.. tostring(openings.height or 8)
+	-- Doorway share (task 0092): only a non-zero share is part of a layout's
+	-- identity, so a level without doorways keeps its fingerprint.
+	if (openings.share or 0) > 0 then
+		parts[#parts] = parts[#parts] .. ":ds" .. tostring(openings.share)
+	end
 	for _, kind in ipairs({ "room", "corridor", "hall", "shaft" }) do
 		local size = (generate.sizes or {})[kind]
 		if size ~= nil then

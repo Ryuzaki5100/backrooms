@@ -80,6 +80,7 @@ return {
 		["maxLevels"] = 1,
 		["openings"] = {
 			["height"] = 9,
+			["share"] = 0.15,
 			["width"] = 10,
 		},
 		["regions"] = {
